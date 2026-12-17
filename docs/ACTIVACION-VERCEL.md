@@ -8,9 +8,10 @@ Objetivo: que PokéForge deje de ser efímero (hoy `persistence: "file"`, `demoM
    - Crea un proyecto en [neon.tech](https://neon.tech) (región EU Central, la más cercana a España).
    - Copia la **connection string** con `sslmode=require` (la variante *pooled* `...-pooler...` funciona bien con `pg`).
    - No hace falta ejecutar SQL: la app crea `pf_creations`, `pf_likes` y las columnas nuevas (`reference`, `set_meta`, `edit_token_hash`, `variation_salt`, `source`, `owner_name`) de forma perezosa e idempotente en la primera petición.
-2. **Clave de IA real**:
-   - **FLUX.2** (recomendado para acabado): `BFL_API_KEY`.
-   - **Nano Banana**: `GEMINI_API_KEY` o `GOOGLE_API_KEY`. Si hay foto de referencia, la app elige Nano Banana automáticamente.
+2. **Proveedor de IA real** (elige uno):
+   - **Cloudflare Workers AI (gratis, sin tarjeta)**: crea una cuenta en [dash.cloudflare.com](https://dash.cloudflare.com), ve a **Workers AI → Use REST API → Create a Workers AI API Token** y copia el **Account ID** y el **API Token** (permisos *Workers AI Read* y *Workers AI Edit*). Rellena `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` e `IMAGE_PROVIDER=cloudflare`. Cupo gratuito: 10 000 neuronas/día (≈170 imágenes FLUX.1 schnell; se reinicia a las 00:00 UTC).
+   - **FLUX.2** (acabado superior): `BFL_API_KEY`.
+   - **Nano Banana**: `GEMINI_API_KEY` o `GOOGLE_API_KEY`. Si hay foto de referencia, la app elige Nano Banana automáticamente. Ojo: la generación de imágenes requiere facturación activada en Google (el nivel gratuito tiene cuota 0 para estos modelos).
 3. **Vercel**: token en [vercel.com/account/tokens](https://vercel.com/account/tokens) (`VERCEL_TOKEN`). Si el proyecto está en un equipo, añade `VERCEL_TEAM_ID`.
 4. **GitHub OAuth** (si aún no está en Vercel): crea una OAuth App en GitHub con callback `https://poke-api-9egb.vercel.app/api/auth/callback/github` y anota `GITHUB_ID` y `GITHUB_SECRET`.
 

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createDemoProvider } from "@/lib/server/image/demo";
+import { createCloudflareProvider } from "@/lib/server/image/cloudflare";
 import { createFlux2Provider } from "@/lib/server/image/flux2";
 import {
   createNanoBananaProvider,
@@ -35,6 +36,24 @@ describe("resolveProviderId", () => {
     expect(resolveProviderId({ IMAGE_PROVIDER: "gemini" })).toBe(
       "nano-banana",
     );
+    expect(
+      resolveProviderId({
+        IMAGE_PROVIDER: "cloudflare",
+        BFL_API_KEY: "k",
+        GEMINI_API_KEY: "g",
+      }),
+    ).toBe("cloudflare");
+    expect(resolveProviderId({ IMAGE_PROVIDER: "workers-ai" })).toBe("cloudflare");
+  });
+
+  it("usa Cloudflare gratis cuando hay cuenta y token, con prioridad tras FLUX.2 y Nano Banana", () => {
+    const cf = { CLOUDFLARE_ACCOUNT_ID: "acc", CLOUDFLARE_API_TOKEN: "tok" };
+    expect(resolveProviderId(cf)).toBe("cloudflare");
+    expect(resolveProviderId({ CLOUDFLARE_ACCOUNT_ID: "acc" })).toBe("demo");
+    expect(resolveProviderId({ CLOUDFLARE_API_TOKEN: "tok" })).toBe("demo");
+    expect(resolveProviderId({ ...cf, BFL_API_KEY: "k" })).toBe("flux2");
+    expect(resolveProviderId({ ...cf, GEMINI_API_KEY: "k" })).toBe("nano-banana");
+    expect(resolveProviderForRequest(cf, { hasReference: true })).toBe("cloudflare");
   });
 });
 
@@ -83,6 +102,14 @@ describe("proveedores sin clave", () => {
     await expect(
       provider.generate({ prompt: "x", width: 1024, height: 1024, seed: 1 }),
     ).rejects.toBeInstanceOf(ImageProviderError);
+  });
+
+  it("Cloudflare lanza error 503 si faltan cuenta o token", async () => {
+    const provider = createCloudflareProvider(undefined, undefined);
+    expect(provider.configured).toBe(false);
+    await expect(
+      provider.generate({ prompt: "x", width: 1024, height: 1024, seed: 1 }),
+    ).rejects.toMatchObject({ status: 503, code: "provider_not_configured" });
   });
 });
 
@@ -231,5 +258,93 @@ describe("proveedor con foto de referencia", () => {
     const tinted = await provider.generate({ ...request, palette: ["#00FFAA", "#223344"] });
     expect(tinted.data.toString()).not.toBe(plain.data.toString());
     expect(tinted.data.toString()).toContain("#00FFAA");
+  });
+});
+
+
+describe("Cloudflare Workers AI adapter (fetch simulado)", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("envía prompt, pasos y semilla y decodifica la imagen base64", async () => {
+    const jpeg = Buffer.alloc(2048, 0xab);
+    let capturedUrl = "";
+    let capturedInit: RequestInit | undefined;
+    const fetchMock = vi.fn(async (url: string | URL, init?: RequestInit) => {
+      capturedUrl = String(url);
+      capturedInit = init;
+      return new Response(
+        JSON.stringify({ success: true, result: { image: jpeg.toString("base64") }, errors: [] }),
+        { status: 200, headers: { "content-type": "application/json" } },
+      );
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const provider = createCloudflareProvider("acc-1", "cf-token");
+    expect(provider.configured).toBe(true);
+    const result = await provider.generate({
+      prompt: "un zorro de fuego",
+      width: 1024,
+      height: 1024,
+      seed: 7,
+    });
+
+    expect(capturedUrl).toBe(
+      "https://api.cloudflare.com/client/v4/accounts/acc-1/ai/run/@cf/black-forest-labs/flux-1-schnell",
+    );
+    expect(capturedInit?.method).toBe("POST");
+    expect((capturedInit?.headers as Record<string, string>).authorization).toBe("Bearer cf-token");
+    const body = JSON.parse(String(capturedInit?.body)) as { prompt: string; steps: number; seed: number };
+    expect(body).toMatchObject({ prompt: "un zorro de fuego", steps: 4, seed: 7 });
+    expect(result.provider).toBe("cloudflare");
+    expect(result.mime).toBe("image/jpeg");
+    expect(result.model).toBe("@cf/black-forest-labs/flux-1-schnell");
+    expect(result.data.length).toBe(2048);
+  });
+
+  it("propaga 429 como error de cuota", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        new Response(
+          JSON.stringify({ success: false, errors: [{ code: 3040, message: "Daily neuron limit exceeded" }] }),
+          { status: 429, headers: { "content-type": "application/json" } },
+        ),
+      ),
+    );
+    const provider = createCloudflareProvider("acc-1", "cf-token");
+    await expect(
+      provider.generate({ prompt: "x", width: 1024, height: 1024, seed: 1 }),
+    ).rejects.toMatchObject({ status: 429, code: "provider_http_error" });
+  });
+
+  it("trata success=false como rechazo 422 y la falta de imagen como 422", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        new Response(
+          JSON.stringify({ success: false, errors: [{ message: "Prompt blocked by safety filters" }] }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        ),
+      ),
+    );
+    const provider = createCloudflareProvider("acc-1", "cf-token");
+    await expect(
+      provider.generate({ prompt: "x", width: 1024, height: 1024, seed: 1 }),
+    ).rejects.toMatchObject({ status: 422, code: "provider_rejected" });
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        new Response(JSON.stringify({ success: true, result: {} }), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        }),
+      ),
+    );
+    await expect(
+      provider.generate({ prompt: "x", width: 1024, height: 1024, seed: 1 }),
+    ).rejects.toMatchObject({ status: 422, code: "provider_no_image" });
   });
 });

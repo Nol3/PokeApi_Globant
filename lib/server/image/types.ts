@@ -28,7 +28,7 @@ export interface ImageResult {
 }
 
 export interface ImageProvider {
-  readonly id: "flux2" | "nano-banana" | "demo";
+  readonly id: "flux2" | "nano-banana" | "cloudflare" | "demo";
   readonly label: string;
   readonly model: string;
   readonly configured: boolean;

@@ -8,7 +8,7 @@ Esta guía deja la app de PokéForge en producción con **ilustraciones de IA re
 
 | | Antes (modo demo) | Después |
 | --- | --- | --- |
-| Ilustración | SVG procedural en servidor | FLUX.2 o Nano Banana (IA generativa) |
+| Ilustración | SVG procedural en servidor | FLUX.2, Nano Banana o Cloudflare Workers AI (IA generativa) |
 | Persistencia | Ficheros en `/tmp` (efímera en Vercel) | PostgreSQL (Neon), durable y multi-instancia |
 | `provider` en `/api/health` | `demo` | `flux2` o `nano-banana` |
 | `persistence` en `/api/health` | `file` | `postgres` |
@@ -49,7 +49,7 @@ La conexión usa SSL automáticamente cuando el host no es local, así que basta
 
 ## 2. Añadir una clave de IA (elige una)
 
-El selector del servidor (`lib/server/image/select.ts`) prioriza: **FLUX.2** si existe `BFL_API_KEY` → **Nano Banana** si existe `GEMINI_API_KEY` o `GOOGLE_API_KEY` → **demo** si no hay ninguna. Si quieres forzar un proveedor concreto, define además `IMAGE_PROVIDER` (`flux2`, `nano-banana` o `demo`).
+El selector del servidor (`lib/server/image/select.ts`) prioriza: **FLUX.2** si existe `BFL_API_KEY` → **Nano Banana** si existe `GEMINI_API_KEY` o `GOOGLE_API_KEY` → **Cloudflare Workers AI** si existen `CLOUDFLARE_ACCOUNT_ID` y `CLOUDFLARE_API_TOKEN` → **demo** si no hay ninguna. Si quieres forzar un proveedor concreto, define además `IMAGE_PROVIDER` (`flux2`, `nano-banana`, `cloudflare` o `demo`).
 
 ### Opción A — FLUX.2 (Black Forest Labs)
 
@@ -63,6 +63,25 @@ El selector del servidor (`lib/server/image/select.ts`) prioriza: **FLUX.2** si 
    | `BFL_MODEL` | `flux-2-pro` | Opcional. Alternativas: `flux-2-pro-preview`, `flux-2-max`, `flux-2-flex`, `flux-2-klein-9b` |
 
 4. El adaptador llama a `POST https://api.bfl.ai/v1/{modelo}`, hace polling en la `polling_url` que devuelve BFL y **descarga la imagen** (las URLs firmadas de entrega caducan en 10 minutos; la app la guarda y la sirve desde su propio almacén).
+
+### Opción C — Cloudflare Workers AI (gratis, sin tarjeta)
+
+Cupo gratuito de **10 000 neuronas al día** en el plan Workers Free (≈170 imágenes diarias de `@cf/black-forest-labs/flux-1-schnell`; se reinicia a las 00:00 UTC). No acepta foto de referencia como imagen de entrada: se usa su paleta y tipo, igual que con FLUX.2.
+
+1. Crea una cuenta gratuita en [dash.cloudflare.com](https://dash.cloudflare.com) (solo correo; no pide tarjeta para Workers Free).
+2. Entra en **Workers AI → Use REST API → Create a Workers AI API Token**; revisa los permisos (*Workers AI - Read* y *Workers AI - Edit*) y pulsa **Create API Token**. Copia el token.
+3. Copia el **Account ID** que aparece en la misma página.
+4. Añade en Vercel (o en `.env.activation` y usa `scripts/activate-vercel.mjs --push`):
+
+   | Variable | Valor | Notas |
+   | --- | --- | --- |
+   | `CLOUDFLARE_ACCOUNT_ID` | cadena de 32 hex | Cuenta de Cloudflare |
+   | `CLOUDFLARE_API_TOKEN` | token | Permisos Workers AI Read + Edit |
+   | `CLOUDFLARE_MODEL` | `@cf/black-forest-labs/flux-1-schnell` | Opcional |
+   | `CLOUDFLARE_STEPS` | `4` | Opcional (1–8) |
+   | `IMAGE_PROVIDER` | `cloudflare` | Recomendado para que no lo pise otra clave |
+
+5. Si se agota el cupo diario, la API devuelve error 429 hasta el reinicio; con `IMAGE_PROVIDER=demo` o quitando las variables vuelves al modo demo procedural.
 
 ### Opción B — Nano Banana (Google Gemini)
 
@@ -80,14 +99,16 @@ El selector del servidor (`lib/server/image/select.ts`) prioriza: **FLUX.2** si 
 
 ### Qué proveedor elegir
 
-| Criterio | FLUX.2 [pro] | Nano Banana Pro |
-| --- | --- | --- |
-| Prioridad en la app | Primera si hay `BFL_API_KEY` | Primera si solo hay `GEMINI_API_KEY` |
-| Tipo de API | Asíncrona con polling | Síncrona (`generateContent`) |
-| Ajuste de formato | `width`/`height` exactos (1152×768 o 832×1152) | `aspectRatio` discreto (`3:2` / `3:4`) |
-| Cuándo usarlo | Quieres control fino de encuadre y ya tienes cuenta BFL | Ya tienes cuenta de Google AI Studio / Gemini |
+| Criterio | FLUX.2 [pro] | Nano Banana Pro | Cloudflare Workers AI |
+| --- | --- | --- | --- |
+| Coste | Pago por imagen | Pago por imagen (nivel gratuito: cuota 0) | **Gratis: 10 000 neuronas/día** (≈170 imágenes) |
+| Foto de referencia como entrada | No (paleta) | Sí | No (paleta) |
+| Prioridad en la app | Primera si hay `BFL_API_KEY` | Primera si solo hay `GEMINI_API_KEY` (y no BFL) | Tras FLUX.2 y Nano Banana; `IMAGE_PROVIDER=cloudflare` la fuerza |
+| Tipo de API | Asíncrona con polling | Síncrona (`generateContent`) | Síncrona (`/ai/run/...`, base64) |
+| Ajuste de formato | `width`/`height` exactos (1152×768 o 832×1152) | `aspectRatio` discreto (`3:2` / `3:4`) | Cuadrado 1024×1024 (se recorta al marco) |
+| Cuándo usarlo | Quieres control fino de encuadre y ya tienes cuenta BFL | Ya tienes cuenta de Google AI Studio con facturación | **Quieres IA real sin pagar** |
 
-Puedes tener **las dos claves**: gana FLUX.2 por prioridad. Para cambiar sin borrar claves, define `IMAGE_PROVIDER=nano-banana` o `IMAGE_PROVIDER=flux2`.
+Puedes tener varias credenciales: gana FLUX.2 por prioridad y, si hay foto de referencia con clave de Gemini, Nano Banana. Para cambiar sin borrar claves, define `IMAGE_PROVIDER=cloudflare`, `IMAGE_PROVIDER=nano-banana` o `IMAGE_PROVIDER=flux2`.
 
 ---
 
@@ -124,7 +145,7 @@ Si rotas `NEXTAUTH_SECRET`, las sesiones abiertas se invalidan y los usuarios te
 
 | Variable | Defecto | Uso |
 | --- | --- | --- |
-| `IMAGE_PROVIDER` | automático | Fuerza `flux2`, `nano-banana` o `demo` |
+| `IMAGE_PROVIDER` | automático | Fuerza `flux2`, `nano-banana`, `cloudflare` o `demo` |
 | `RATE_LIMIT_GENERATE` | `8` | Creaciones por IP cada 10 minutos |
 | `RATE_LIMIT_VARIATION` | `12` | Variaciones por IP cada 10 minutos |
 | `RATE_LIMIT_SETS` | `2` | Sets completos por IP cada 10 minutos |
@@ -202,7 +223,7 @@ Si rotas `NEXTAUTH_SECRET`, las sesiones abiertas se invalidan y los usuarios te
 ## Checklist final
 
 - [ ] Proyecto de Neon creado y conectado (o `DATABASE_URL` añadida a mano).
-- [ ] `BFL_API_KEY` **o** `GEMINI_API_KEY` añadida para Production.
+- [ ] Proveedor de IA añadido para Production: `CLOUDFLARE_ACCOUNT_ID` + `CLOUDFLARE_API_TOKEN` (gratis) **o** `BFL_API_KEY` **o** `GEMINI_API_KEY`.
 - [ ] Redeploy de Production ejecutado después de guardar las variables.
 - [ ] `GET /api/health` devuelve `providerConfigured: true`, `persistenceDurable: true` y `demoMode: false`.
 - [ ] Una criatura generada en la app muestra el proveedor real (sin aviso de modo demo).

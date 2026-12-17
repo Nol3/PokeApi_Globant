@@ -3,7 +3,7 @@
 **Create imaginary Pokémon-style creatures from a free-form description and take home their collectible TCG card with interactive holo.**
 
 Before: a form over PokeAPI that rendered an image from a third-party service in the browser.
-Now: a creation studio with server-side AI (`FLUX.2` / `Nano Banana`), a deterministic stats and moves engine, an interactive modern TCG card (3D tilt + holographic foil), GitHub sign-in, a persistent collection, a **1575 × 2200 px** PNG export and a public share page for every card.
+Now: a creation studio with server-side AI (`FLUX.2` / `Nano Banana` / `Cloudflare Workers AI`), a deterministic stats and moves engine, an interactive modern TCG card (3D tilt + holographic foil), GitHub sign-in, a persistent collection, a **1575 × 2200 px** PNG export and a public share page for every card.
 
 - **Live app:** https://poke-api-9egb.vercel.app/
 - **Repository:** https://github.com/Nol3/PokeApi_Globant
@@ -11,7 +11,7 @@ Now: a creation studio with server-side AI (`FLUX.2` / `Nano Banana`), a determi
 - **Case study:** https://nol3.vercel.app/pokeforge/caso-estudio/ (Spanish)
 - **Deployment guide:** [`docs/GUIA-DESPLIEGUE-VERCEL.md`](docs/GUIA-DESPLIEGUE-VERCEL.md) (Spanish)
 
-> On Vercel, without any AI key configured, the app boots in **demo mode** (procedural vector illustration generated on the server) so the whole flow works end to end. Add `BFL_API_KEY` or `GEMINI_API_KEY` to illustrate with real AI.
+> On Vercel, without any AI key configured, the app boots in **demo mode** (procedural vector illustration generated on the server) so the whole flow works end to end. Add `BFL_API_KEY`, `GEMINI_API_KEY`, or the free Cloudflare Workers AI credentials (`CLOUDFLARE_ACCOUNT_ID` + `CLOUDFLARE_API_TOKEN`) to illustrate with real AI.
 
 ---
 
@@ -31,7 +31,7 @@ Now: a creation studio with server-side AI (`FLUX.2` / `Nano Banana`), a determi
 | **Installable PWA** | Manifest (`/manifest.webmanifest`) in `standalone` mode, 192/512/maskable/apple-touch icons, shortcuts to "Daily pack" and "Forge", service worker caching static assets with a bilingual offline page; APIs are never cached. |
 | **Activation & verification** | `node scripts/activate-vercel.mjs --check` validates and tests PostgreSQL; `--push` uploads env vars to Vercel and redeploys; `node scripts/verify-production.mjs` verifies cross-instance durability (health, generation, editing, pack and missions). Guide: `docs/ACTIVACION-VERCEL.md`. |
 | **Creature engine** | HP, category, height, weight, Pokédex number, ability, 2 attacks (cost, damage, description), weakness, retreat cost and flavor text — all **deterministic** from the form values. |
-| **AI illustration** | Server-side `ImageProvider` adapter with `FLUX.2` (Black Forest Labs) → `Nano Banana` (Gemini) → `demo` (procedural SVG) priority. Enriched, sanitized English prompt, visible in the UI. |
+| **AI illustration** | Server-side `ImageProvider` adapter with `FLUX.2` (Black Forest Labs) → `Nano Banana` (Gemini) → `Cloudflare Workers AI` (FLUX.1 schnell, daily free allowance) → `demo` (procedural SVG) priority. Enriched, sanitized English prompt, visible in the UI. |
 | **TCG card** | One component with container queries (`cqw`) that scales from thumbnail to 420 px. Four finishes: Classic Holo, Illustration Rare, Special Art (full-bleed) and Gold Secret. 3D tilt and holo glare follow the pointer. |
 | **Account & collection** | GitHub OAuth (NextAuth). Persistent per-user likes, *Likes / My creations* tabs, gallery and detail modal. Guests can still create, download and share; pressing ♥ offers sign-in. |
 | **Downloads** | Full card as a 1575 × 2200 px PNG drawn on `<canvas>` (no html2canvas, no watermarks) and the original illustration via a same-origin route (no provider CORS). |
@@ -45,7 +45,7 @@ Now: a creation studio with server-side AI (`FLUX.2` / `Nano Banana`), a determi
 - **next-auth 4.24** + `@auth/core` 0.34.3 (GitHub OAuth, JWT)
 - **Zod 4** (shared client/server validation) · **lucide-react**
 - **PostgreSQL** (`pg`, idempotent schema bootstrap) or a local file store
-- **FLUX.2** (BFL API) and **Gemini / Nano Banana** via native `fetch`; no heavy SDKs
+- **FLUX.2** (BFL API), **Gemini / Nano Banana** and **Cloudflare Workers AI** via native `fetch`; no heavy SDKs
 - **Vitest 5** (89 unit tests) · ESLint 9 (flat config) · `tsc --noEmit`
 
 ## Architecture
@@ -100,7 +100,7 @@ npm run dev                  # http://localhost:3000
 
 - **No keys:** `demo` provider (procedural SVG on the server). Everything works: generation, card, downloads, explore and share.
 - **Test "Like" and the collection without OAuth:** add `DEV_AUTH=1` to `.env.local` and restart; a **"Demo local"** button appears in the header. Only registered when `NODE_ENV !== "production"`.
-- **Real AI:** set `BFL_API_KEY` (FLUX.2) or `GEMINI_API_KEY`/`GOOGLE_API_KEY` (Nano Banana), and optionally `IMAGE_PROVIDER` to force one.
+- **Real AI:** set `BFL_API_KEY` (FLUX.2), `GEMINI_API_KEY`/`GOOGLE_API_KEY` (Nano Banana), or `CLOUDFLARE_ACCOUNT_ID` + `CLOUDFLARE_API_TOKEN` (Cloudflare Workers AI, free), and optionally `IMAGE_PROVIDER` to force one.
 - **Real persistence:** set `DATABASE_URL` (Neon, Supabase, Vercel Postgres, Railway…). Tables `pf_creations` and `pf_likes` are created automatically on first use.
 
 Commands:
@@ -123,7 +123,8 @@ npm test            # Vitest (89 tests)
 | `NEXTAUTH_URL` | Recommended | Public app URL (e.g. `https://poke-api-9egb.vercel.app`). |
 | `BFL_API_KEY` | AI (option A) | Black Forest Labs API key for FLUX.2. `BFL_MODEL` (default `flux-2-pro`). |
 | `GEMINI_API_KEY` / `GOOGLE_API_KEY` | AI (option B) | Google AI Studio API key for Nano Banana. `NANO_BANANA_MODEL` (default `gemini-3-pro-image`; also `gemini-3.1-flash-image`, `gemini-nano-banana-2.1`, `gemini-nano-banana-3`…), `NANO_BANANA_SIZE` (`1K`/`2K`/`4K`). |
-| `IMAGE_PROVIDER` | No | Force `flux2`, `nano-banana` or `demo`. Unset: FLUX.2 → Nano Banana → demo. |
+| `CLOUDFLARE_ACCOUNT_ID` / `CLOUDFLARE_API_TOKEN` | AI (free option) | Cloudflare Workers AI credentials (10,000 Neurons/day free on Workers Free). `CLOUDFLARE_MODEL` (default `@cf/black-forest-labs/flux-1-schnell`), `CLOUDFLARE_STEPS` (1–8). |
+| `IMAGE_PROVIDER` | No | Force `flux2`, `nano-banana`, `cloudflare` or `demo`. Unset: FLUX.2 → Nano Banana → Cloudflare → demo. |
 | `DATABASE_URL` | Recommended in production | PostgreSQL. Without it a file store is used; on Vercel it lands in `/tmp` (ephemeral and per instance). |
 | `RATE_LIMIT_GENERATE` | No | Creations per IP every 10 min (default 8). |
 | `RATE_LIMIT_VARIATION` | No | Variations per IP every 10 min (default 12). |
@@ -171,7 +172,7 @@ Step-by-step instructions for Neon + AI keys on Vercel: [`docs/GUIA-DESPLIEGUE-V
 ## Deploying to Vercel
 
 1. The repo is connected to Vercel: every push to `main` deploys production.
-2. In *Project → Settings → Environment Variables* set `GITHUB_ID`, `GITHUB_SECRET`, `NEXTAUTH_SECRET`, `NEXTAUTH_URL=https://poke-api-9egb.vercel.app` and, for real AI, `BFL_API_KEY` **or** `GEMINI_API_KEY`.
+2. In *Project → Settings → Environment Variables* set `GITHUB_ID`, `GITHUB_SECRET`, `NEXTAUTH_SECRET`, `NEXTAUTH_URL=https://poke-api-9egb.vercel.app` and, for real AI, `CLOUDFLARE_ACCOUNT_ID` + `CLOUDFLARE_API_TOKEN` (free) **or** `BFL_API_KEY` **or** `GEMINI_API_KEY`.
 3. For persistent collections, create a PostgreSQL database (Neon/Supabase/Vercel Marketplace) and add `DATABASE_URL`. No manual migration: the schema is created on first use.
 4. Verify: `https://poke-api-9egb.vercel.app/api/health` should report `"providerConfigured": true` (or `"demoMode": true` if no key yet) and `"persistenceDurable": true` once `DATABASE_URL` is set.
 

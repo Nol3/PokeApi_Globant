@@ -49,7 +49,7 @@ const fileEnv = loadEnv(envFile);
 const env = { ...fileEnv, ...process.env };
 if (!process.env.DATABASE_URL && fileEnv.DATABASE_URL) env.DATABASE_URL = fileEnv.DATABASE_URL;
 
-const OWN = ["DATABASE_URL", "NEXTAUTH_SECRET", "NEXTAUTH_URL", "BFL_API_KEY", "GEMINI_API_KEY", "GOOGLE_API_KEY", "GITHUB_ID", "GITHUB_SECRET", "IMAGE_PROVIDER", "RATE_LIMIT_GENERATE", "RATE_LIMIT_VARIATION", "RATE_LIMIT_SETS", "RATE_LIMIT_PACK"];
+const OWN = ["DATABASE_URL", "NEXTAUTH_SECRET", "NEXTAUTH_URL", "BFL_API_KEY", "GEMINI_API_KEY", "GOOGLE_API_KEY", "CLOUDFLARE_ACCOUNT_ID", "CLOUDFLARE_API_TOKEN", "CLOUDFLARE_MODEL", "GITHUB_ID", "GITHUB_SECRET", "IMAGE_PROVIDER", "RATE_LIMIT_GENERATE", "RATE_LIMIT_VARIATION", "RATE_LIMIT_SETS", "RATE_LIMIT_PACK"];
 const PUSH_KEYS = OWN.filter((key) => Boolean(env[key]));
 
 function mask(value) {
@@ -72,8 +72,9 @@ function validate() {
   if (!env.NEXTAUTH_SECRET || env.NEXTAUTH_SECRET.length < 32) {
     issues.push("NEXTAUTH_SECRET debe tener al menos 32 caracteres (genéralo con: openssl rand -base64 32).");
   }
-  if (!env.BFL_API_KEY && !env.GEMINI_API_KEY && !env.GOOGLE_API_KEY) {
-    issues.push("Falta una clave de IA: BFL_API_KEY (FLUX.2) o GEMINI_API_KEY / GOOGLE_API_KEY (Nano Banana).");
+  const hasCloudflare = Boolean(env.CLOUDFLARE_ACCOUNT_ID && env.CLOUDFLARE_API_TOKEN);
+  if (!env.BFL_API_KEY && !env.GEMINI_API_KEY && !env.GOOGLE_API_KEY && !hasCloudflare) {
+    issues.push("Falta un proveedor de IA: BFL_API_KEY (FLUX.2), GEMINI_API_KEY / GOOGLE_API_KEY (Nano Banana) o Cloudflare Workers AI gratis (CLOUDFLARE_ACCOUNT_ID + CLOUDFLARE_API_TOKEN).");
   }
   if (!env.NEXTAUTH_URL) {
     issues.push("Falta NEXTAUTH_URL (en producción: https://poke-api-9egb.vercel.app).");
@@ -86,9 +87,24 @@ function validate() {
     warnings.push("Sin GITHUB_ID/GITHUB_SECRET el login con GitHub no funcionará (el resto sí).");
   }
   if (env.IMAGE_PROVIDER && env.IMAGE_PROVIDER !== "demo") {
-    const keyForProvider =
-      env.IMAGE_PROVIDER === "flux2" ? env.BFL_API_KEY : env.IMAGE_PROVIDER === "nano-banana" ? env.GEMINI_API_KEY || env.GOOGLE_API_KEY : true;
-    if (!keyForProvider) issues.push(`IMAGE_PROVIDER=${env.IMAGE_PROVIDER} exige su API key correspondiente.`);
+    const forced = env.IMAGE_PROVIDER.trim().toLowerCase();
+    const isCloudflare = ["cloudflare", "workers-ai", "workersai", "cf"].includes(forced);
+    const isNano = ["nano-banana", "nanobanana", "gemini"].includes(forced);
+    const isFlux = ["flux2", "bfl", "flux-2"].includes(forced);
+    const providerOk = isFlux
+      ? Boolean(env.BFL_API_KEY)
+      : isNano
+        ? Boolean(env.GEMINI_API_KEY || env.GOOGLE_API_KEY)
+        : isCloudflare
+          ? hasCloudflare
+          : true;
+    if (!providerOk) {
+      issues.push(
+        isCloudflare
+          ? "IMAGE_PROVIDER=cloudflare exige CLOUDFLARE_ACCOUNT_ID y CLOUDFLARE_API_TOKEN."
+          : `IMAGE_PROVIDER=${env.IMAGE_PROVIDER} exige su API key correspondiente.`,
+      );
+    }
   }
   return { issues, warnings, dbUrl: dbUrl ? env.DATABASE_URL : null };
 }
@@ -121,11 +137,18 @@ async function checkDatabase(connectionString) {
 async function runCheck() {
   const { issues, warnings, dbUrl } = validate();
   console.log(`\nPokéForge · comprobación de activación (${envFile})\n`);
-  const hasAiKey = Boolean(env.BFL_API_KEY || env.GEMINI_API_KEY || env.GOOGLE_API_KEY);
+  const hasAiKey = Boolean(
+    env.BFL_API_KEY ||
+      env.GEMINI_API_KEY ||
+      env.GOOGLE_API_KEY ||
+      (env.CLOUDFLARE_ACCOUNT_ID && env.CLOUDFLARE_API_TOKEN),
+  );
+  const CF_KEYS = ["CLOUDFLARE_ACCOUNT_ID", "CLOUDFLARE_API_TOKEN"];
   for (const key of OWN) {
     const present = Boolean(env[key]);
-    const isAiKey = /API_KEY$/.test(key);
-    const required = ["DATABASE_URL", "NEXTAUTH_SECRET", "NEXTAUTH_URL"].includes(key) || (isAiKey && !hasAiKey);
+    const isAiKey = /API_KEY$/.test(key) || CF_KEYS.includes(key);
+    const required =
+      ["DATABASE_URL", "NEXTAUTH_SECRET", "NEXTAUTH_URL"].includes(key) || (isAiKey && !hasAiKey);
     console.log(`${present ? "✓" : required ? "✗" : "·"} ${key} = ${present ? (/(SECRET|KEY|TOKEN|ID$)/.test(key) ? mask(env[key]) : key === "DATABASE_URL" ? mask(env[key]) : env[key]) : "(sin definir)"}`);
   }
   if (dbUrl && !flag("--skip-db-check")) {
