@@ -48,7 +48,7 @@ Ahora: un estudio de creación con IA en servidor (`FLUX.2` / `Nano Banana` / `C
 - **Zod 4** (validación compartida cliente/servidor) · **lucide-react**
 - **PostgreSQL** (`pg`, esquema creado de forma idempotente) o almacén de ficheros local
 - **FLUX.2** (BFL API), **Gemini / Nano Banana** y **Cloudflare Workers AI** vía `fetch` nativo; sin SDKs pesados
-- **Vitest 5** (89 tests unitarios) · ESLint 9 (flat config) · `tsc --noEmit`
+- **Vitest 5** (95 tests unitarios) · ESLint 9 (flat config) · `tsc --noEmit`
 
 ## Arquitectura
 
@@ -78,7 +78,7 @@ lib/
     store/                      CreationStore: implementación fichero + PostgreSQL
     image/                      ImageProvider: flux2, nano-banana, demo, selector
     rate-limit.ts / http.ts / view.ts
-tests/                          89 tests unitarios (Vitest)
+tests/                          95 tests unitarios (Vitest)
 docs/INFORME-TRANSFORMACION.md  Auditoría, análisis competitivo, plan por fases
 ```
 
@@ -113,7 +113,7 @@ npm run build       # build de producción
 npm run start       # servidor de producción
 npm run lint        # ESLint (flat config, Next 16)
 npm run typecheck   # tsc --noEmit
-npm test            # Vitest (89 tests)
+npm test            # Vitest (95 tests)
 ```
 
 ## Variables de entorno

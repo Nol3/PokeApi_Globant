@@ -247,3 +247,13 @@ Step-by-step guide (Spanish): [`GUIA-DESPLIEGUE-VERCEL.md`](GUIA-DESPLIEGUE-VERC
 - **Installable PWA** (`app/manifest.ts`, `public/sw.js`, `ServiceWorkerRegister.tsx`, `public/icons/*`, `next.config.js` headers): standalone manifest with 192/512/maskable/apple icons and shortcuts; service worker with static precache, network-first navigation caching and a bilingual offline page; APIs never cached.
 - **Activation & verification** (`scripts/activate-vercel.mjs`, `scripts/verify-production.mjs`, `.env.activation.example`, `docs/ACTIVACION-VERCEL.md`): env validation plus real PostgreSQL check, Vercel API env upsert with redeploy polling, and a durability verifier (cross-instance reads, token edit, pack re-reads, missions, OG); local smoke 21/21.
 - **Quality:** 89 tests across 16 files, 24 routes, `tsc` 0, ESLint 0; E2E: ES/EN chrome in DOM and PNG export, OG differs by query and cookie, animated opening (1.56 s, `pf-pack-reveal`), reduced-motion, active SW, offline `/` and `/dorso`, mobile 390 no overflow.
+
+
+---
+
+## Fourth iteration — free provider and production activation (17 Dec 2026)
+
+- **Cloudflare Workers AI (free)** (`lib/server/image/cloudflare.ts`, `select/index/types`): synchronous REST adapter for FLUX.1 [schnell] using `CLOUDFLARE_ACCOUNT_ID`/`CLOUDFLARE_API_TOKEN` (10,000 Neurons/day, no card); request body is `{ prompt, steps }`, base64/binary handling, 429 quota and 400→422 rejection mapping; 5 new provider tests.
+- **Tooling & docs**: `activate-vercel.mjs` validates and pushes Cloudflare vars; `.env.example`, `.env.activation.example`, READMEs and guides updated; local E2E against a mocked Cloudflare endpoint (health `provider=cloudflare`, generate 201, image served).
+- **Real activation completed**: Vercel project `poke-api`, Neon `production` branch (`br-shiny-river-bgr3mh1i`), `IMAGE_PROVIDER=cloudflare`; `--push` redeployed (`dpl_F1iMyDmsDcTsTHL42BGehCqM6bEd` READY) and `verify-production.mjs` passed **21/21** with one real Cloudflare-generated creature. Live `/api/health`: `provider: cloudflare`, `persistence: postgres`, `persistenceDurable: true`, `demoMode: false`.
+- **Quality:** 95 tests across 16 files, `tsc` 0, ESLint 0.

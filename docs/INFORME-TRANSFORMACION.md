@@ -244,3 +244,13 @@ Tras la auditoría competitiva se implementaron y verificaron en local:
 - **PWA instalable** (`app/manifest.ts`, `public/sw.js`, `components/pokeforge/ServiceWorkerRegister.tsx`, `public/icons/*`, cabeceras en `next.config.js`): manifest standalone con iconos 192/512/maskable/apple y atajos; service worker con precaché estático, navegación network-first con copia de respaldo y página offline bilingüe; APIs excluidas de caché.
 - **Activación y verificación** (`scripts/activate-vercel.mjs`, `scripts/verify-production.mjs`, `.env.activation.example`, `docs/ACTIVACION-VERCEL.md`): comprobación de entorno y conexión a PostgreSQL, subida de variables por API de Vercel con redespliegue y espera, y verificación de durabilidad entre instancias; smoke local 21/21.
 - **Calidad:** 89 tests en 16 archivos, 24 rutas, `tsc` 0, ESLint 0; E2E: chrome ES/EN en DOM y PNG, OG ES≠EN por query y por cookie, apertura animada (1,56 s, `pf-pack-reveal`), reduced-motion, SW activo, offline en `/` y `/dorso`, móvil 390 sin overflow.
+
+
+---
+
+## Cuarta iteración — proveedor gratuito y activación en producción (17 dic 2026)
+
+- **Cloudflare Workers AI (gratis)** (`lib/server/image/cloudflare.ts`, `lib/server/image/{select,index,types}.ts`): adaptador FLUX.1 [schnell] por REST síncrono con `CLOUDFLARE_ACCOUNT_ID`/`CLOUDFLARE_API_TOKEN` (10 000 neuronas/día, sin tarjeta); cuerpo `{ prompt, steps }`, decodificación base64/binaria, 429→cuota, 400→422. Tests nuevos en `tests/providers.test.ts` (selección, credenciales ausentes, petición/respuesta simulada, cuota, rechazo y sin imagen).
+- **Scripts y docs**: `scripts/activate-vercel.mjs` valida y sube las variables de Cloudflare; `.env.example`, `.env.activation.example`, README ES/EN y guías actualizados; E2E local con un Cloudflare simulado (health `provider=cloudflare`, generate 201 e imagen servida).
+- **Activación real completada**: proyecto Vercel `poke-api`, Neon `production` (`br-shiny-river-bgr3mh1i`), `IMAGE_PROVIDER=cloudflare`; `--push` redesplegó (`dpl_F1iMyDmsDcTsTHL42BGehCqM6bEd` READY) y `verify-production.mjs` pasó **21/21** con una criatura real generada por Cloudflare. `/api/health` en vivo: `provider: cloudflare`, `persistence: postgres`, `persistenceDurable: true`, `demoMode: false`.
+- **Calidad:** 95 tests en 16 archivos, `tsc` 0, ESLint 0.

@@ -46,7 +46,7 @@ Now: a creation studio with server-side AI (`FLUX.2` / `Nano Banana` / `Cloudfla
 - **Zod 4** (shared client/server validation) · **lucide-react**
 - **PostgreSQL** (`pg`, idempotent schema bootstrap) or a local file store
 - **FLUX.2** (BFL API), **Gemini / Nano Banana** and **Cloudflare Workers AI** via native `fetch`; no heavy SDKs
-- **Vitest 5** (89 unit tests) · ESLint 9 (flat config) · `tsc --noEmit`
+- **Vitest 5** (95 unit tests) · ESLint 9 (flat config) · `tsc --noEmit`
 
 ## Architecture
 
@@ -76,7 +76,7 @@ lib/
     store/                      CreationStore: file and PostgreSQL implementations
     image/                      ImageProvider: flux2, nano-banana, demo, selector
     rate-limit.ts / http.ts / view.ts
-tests/                          89 unit tests (Vitest)
+tests/                          95 unit tests (Vitest)
 docs/                           Transformation report (EN/ES) and Vercel deployment guide (ES)
 ```
 
@@ -111,7 +111,7 @@ npm run build       # production build
 npm run start       # production server
 npm run lint        # ESLint (flat config, Next 16)
 npm run typecheck   # tsc --noEmit
-npm test            # Vitest (89 tests)
+npm test            # Vitest (95 tests)
 ```
 
 ## Environment variables
