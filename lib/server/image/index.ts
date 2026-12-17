@@ -1,6 +1,7 @@
 import "server-only";
 import { createCloudflareProvider } from "./cloudflare";
 import { createDemoProvider } from "./demo";
+import { withQuotaFallback } from "./fallback";
 import { createFlux2Provider } from "./flux2";
 import { createNanoBananaProvider } from "./nano-banana";
 import { resolveProviderForRequest, resolveProviderId, type ProviderEnv } from "./select";
@@ -10,16 +11,21 @@ export function getImageProvider(
   env: ProviderEnv = process.env,
   options: { hasReference?: boolean } = {},
 ): ImageProvider {
+  let provider: ImageProvider;
   switch (options.hasReference ? resolveProviderForRequest(env, options) : resolveProviderId(env)) {
     case "flux2":
-      return createFlux2Provider(env.BFL_API_KEY);
+      provider = createFlux2Provider(env.BFL_API_KEY);
+      break;
     case "nano-banana":
-      return createNanoBananaProvider(env.GEMINI_API_KEY || env.GOOGLE_API_KEY);
+      provider = createNanoBananaProvider(env.GEMINI_API_KEY || env.GOOGLE_API_KEY);
+      break;
     case "cloudflare":
-      return createCloudflareProvider(env.CLOUDFLARE_ACCOUNT_ID, env.CLOUDFLARE_API_TOKEN);
+      provider = createCloudflareProvider(env.CLOUDFLARE_ACCOUNT_ID, env.CLOUDFLARE_API_TOKEN);
+      break;
     default:
-      return createDemoProvider();
+      provider = createDemoProvider();
   }
+  return withQuotaFallback(provider);
 }
 
 export { resolveProviderForRequest, resolveProviderId } from "./select";

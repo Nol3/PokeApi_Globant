@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createDemoProvider } from "@/lib/server/image/demo";
 import { createCloudflareProvider } from "@/lib/server/image/cloudflare";
+import { withQuotaFallback } from "@/lib/server/image/fallback";
 import { createFlux2Provider } from "@/lib/server/image/flux2";
 import {
   createNanoBananaProvider,
@@ -363,5 +364,53 @@ describe("Cloudflare Workers AI adapter (fetch simulado)", () => {
     await expect(
       provider.generate({ prompt: "x", width: 1024, height: 1024, seed: 1 }),
     ).rejects.toMatchObject({ status: 422, code: "provider_no_image" });
+  });
+});
+
+
+describe("fallback automático a demo al agotar el cupo de Cloudflare", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("si Cloudflare responde 429 (cuota diaria) genera con el proveedor demo", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        new Response(
+          JSON.stringify({ success: false, errors: [{ code: 3040, message: "Daily neuron limit exceeded" }] }),
+          { status: 429, headers: { "content-type": "application/json" } },
+        ),
+      ),
+    );
+    const provider = withQuotaFallback(createCloudflareProvider("acc-1", "cf-token"));
+    expect(provider.id).toBe("cloudflare");
+    expect(provider.model).toBe("@cf/black-forest-labs/flux-1-schnell");
+    const result = await provider.generate({ prompt: "x", width: 1024, height: 1024, seed: 3, meta });
+    expect(result.provider).toBe("demo");
+    expect(result.mime).toBe("image/svg+xml");
+    expect(result.data.toString("utf8").startsWith("<svg")).toBe(true);
+  });
+
+  it("no tapa rechazos de contenido ni afecta a proveedores de pago", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        new Response(
+          JSON.stringify({ success: false, errors: [{ message: "Input prompt contains NSFW content." }] }),
+          { status: 400, headers: { "content-type": "application/json" } },
+        ),
+      ),
+    );
+    const cf = withQuotaFallback(createCloudflareProvider("acc-1", "cf-token"));
+    await expect(
+      cf.generate({ prompt: "x", width: 1024, height: 1024, seed: 1 }),
+    ).rejects.toMatchObject({ status: 422, code: "provider_rejected" });
+
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("rate limited", { status: 429 })));
+    const flux = withQuotaFallback(createFlux2Provider("k"));
+    await expect(
+      flux.generate({ prompt: "x", width: 1024, height: 1024, seed: 1 }),
+    ).rejects.toMatchObject({ status: 429, code: "provider_http_error" });
   });
 });

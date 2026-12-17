@@ -33,7 +33,7 @@ Ahora: un estudio de creación con IA en servidor (`FLUX.2` / `Nano Banana` / `C
 | **PWA instalable** | Manifest (`/manifest.webmanifest`) en modo `standalone`, iconos 192/512/maskable/apple-touch, atajos a «Sobre diario» y «Forjar», service worker con caché de estáticos y página sin conexión bilingüe; las APIs nunca se cachean. |
 | **Activación y verificación** | `node scripts/activate-vercel.mjs --check` valida y prueba PostgreSQL; `--push` sube las variables a Vercel y redespliega; `node scripts/verify-production.mjs` comprueba durabilidad entre instancias (salud, generación, edición, sobre y misiones). Guía: `docs/ACTIVACION-VERCEL.md`. |
 | **Motor de criatura** | HP, categoría, altura, peso, nº de Pokédex, habilidad, 2 ataques (coste, daño y descripción), debilidad, coste de retirada y flavor **deterministas** a partir de los datos del formulario. |
-| **Ilustración con IA** | Adaptador `ImageProvider` en servidor con prioridad `FLUX.2` (Black Forest Labs) → `Nano Banana` (Gemini) → `Cloudflare Workers AI` (FLUX.1 schnell, cupo gratuito diario) → `demo` (SVG procedural). Prompt enriquecido en inglés, saneado y visible en la UI. |
+| **Ilustración con IA** | Adaptador `ImageProvider` en servidor con prioridad `FLUX.2` (Black Forest Labs) → `Nano Banana` (Gemini) → `Cloudflare Workers AI` (FLUX.1 schnell, cupo gratuito diario) → `demo` (SVG procedural). Si Cloudflare agota su cupo diario (HTTP 429), la generación cae automáticamente al modo demo procedural para no romper la app. Prompt enriquecido en inglés, saneado y visible en la UI. |
 | **Carta TCG** | Componente único con container queries (`cqw`) que escala de miniatura a 420 px. Cuatro acabados: Holo Clásica, Ilustración Rara, Arte Especial (a sangre) y Secreta Dorada. Tilt 3D y brillo holo que siguen al puntero. |
 | **Cuenta y colección** | GitHub OAuth (NextAuth). «Me gusta» persistente por usuario, pestañas *Me gusta / Mis creaciones*, galería y modal de detalle. Como invitado puedes crear, descargar y compartir; al pulsar ♥ se ofrece iniciar sesión. |
 | **Descargas** | Carta completa en PNG 1575 × 2200 px dibujada en `<canvas>` (sin html2canvas ni marcas de agua) e ilustración original vía ruta same-origin (sin CORS del proveedor). |
@@ -48,7 +48,7 @@ Ahora: un estudio de creación con IA en servidor (`FLUX.2` / `Nano Banana` / `C
 - **Zod 4** (validación compartida cliente/servidor) · **lucide-react**
 - **PostgreSQL** (`pg`, esquema creado de forma idempotente) o almacén de ficheros local
 - **FLUX.2** (BFL API), **Gemini / Nano Banana** y **Cloudflare Workers AI** vía `fetch` nativo; sin SDKs pesados
-- **Vitest 5** (95 tests unitarios) · ESLint 9 (flat config) · `tsc --noEmit`
+- **Vitest 5** (97 tests unitarios) · ESLint 9 (flat config) · `tsc --noEmit`
 
 ## Arquitectura
 
@@ -78,7 +78,7 @@ lib/
     store/                      CreationStore: implementación fichero + PostgreSQL
     image/                      ImageProvider: flux2, nano-banana, demo, selector
     rate-limit.ts / http.ts / view.ts
-tests/                          95 tests unitarios (Vitest)
+tests/                          97 tests unitarios (Vitest)
 docs/INFORME-TRANSFORMACION.md  Auditoría, análisis competitivo, plan por fases
 ```
 
@@ -113,7 +113,7 @@ npm run build       # build de producción
 npm run start       # servidor de producción
 npm run lint        # ESLint (flat config, Next 16)
 npm run typecheck   # tsc --noEmit
-npm test            # Vitest (95 tests)
+npm test            # Vitest (97 tests)
 ```
 
 ## Variables de entorno

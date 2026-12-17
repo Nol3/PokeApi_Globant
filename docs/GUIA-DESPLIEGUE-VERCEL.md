@@ -81,7 +81,7 @@ Cupo gratuito de **10 000 neuronas al día** en el plan Workers Free (≈170 im�
    | `CLOUDFLARE_STEPS` | `4` | Opcional (1–8) |
    | `IMAGE_PROVIDER` | `cloudflare` | Recomendado para que no lo pise otra clave |
 
-5. Si se agota el cupo diario, la API devuelve error 429 hasta el reinicio; con `IMAGE_PROVIDER=demo` o quitando las variables vuelves al modo demo procedural.
+5. Si se agota el cupo diario, Cloudflare devuelve 429 y la app **cae automáticamente al proveedor demo** (SVG procedural) para esa generación, sin romper el flujo; el cupo se reinicia a las 00:00 UTC. El fallback solo aplica a Cloudflare (los proveedores de pago propagan sus errores).
 
 ### Opción B — Nano Banana (Google Gemini)
 

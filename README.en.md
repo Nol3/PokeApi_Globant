@@ -31,7 +31,7 @@ Now: a creation studio with server-side AI (`FLUX.2` / `Nano Banana` / `Cloudfla
 | **Installable PWA** | Manifest (`/manifest.webmanifest`) in `standalone` mode, 192/512/maskable/apple-touch icons, shortcuts to "Daily pack" and "Forge", service worker caching static assets with a bilingual offline page; APIs are never cached. |
 | **Activation & verification** | `node scripts/activate-vercel.mjs --check` validates and tests PostgreSQL; `--push` uploads env vars to Vercel and redeploys; `node scripts/verify-production.mjs` verifies cross-instance durability (health, generation, editing, pack and missions). Guide: `docs/ACTIVACION-VERCEL.md`. |
 | **Creature engine** | HP, category, height, weight, Pokédex number, ability, 2 attacks (cost, damage, description), weakness, retreat cost and flavor text — all **deterministic** from the form values. |
-| **AI illustration** | Server-side `ImageProvider` adapter with `FLUX.2` (Black Forest Labs) → `Nano Banana` (Gemini) → `Cloudflare Workers AI` (FLUX.1 schnell, daily free allowance) → `demo` (procedural SVG) priority. Enriched, sanitized English prompt, visible in the UI. |
+| **AI illustration** | Server-side `ImageProvider` adapter with `FLUX.2` (Black Forest Labs) → `Nano Banana` (Gemini) → `Cloudflare Workers AI` (FLUX.1 schnell, daily free allowance) → `demo` (procedural SVG) priority. If Cloudflare hits its daily quota (HTTP 429), generation automatically falls back to the procedural demo mode so the app keeps working. Enriched, sanitized English prompt, visible in the UI. |
 | **TCG card** | One component with container queries (`cqw`) that scales from thumbnail to 420 px. Four finishes: Classic Holo, Illustration Rare, Special Art (full-bleed) and Gold Secret. 3D tilt and holo glare follow the pointer. |
 | **Account & collection** | GitHub OAuth (NextAuth). Persistent per-user likes, *Likes / My creations* tabs, gallery and detail modal. Guests can still create, download and share; pressing ♥ offers sign-in. |
 | **Downloads** | Full card as a 1575 × 2200 px PNG drawn on `<canvas>` (no html2canvas, no watermarks) and the original illustration via a same-origin route (no provider CORS). |
@@ -46,7 +46,7 @@ Now: a creation studio with server-side AI (`FLUX.2` / `Nano Banana` / `Cloudfla
 - **Zod 4** (shared client/server validation) · **lucide-react**
 - **PostgreSQL** (`pg`, idempotent schema bootstrap) or a local file store
 - **FLUX.2** (BFL API), **Gemini / Nano Banana** and **Cloudflare Workers AI** via native `fetch`; no heavy SDKs
-- **Vitest 5** (95 unit tests) · ESLint 9 (flat config) · `tsc --noEmit`
+- **Vitest 5** (97 unit tests) · ESLint 9 (flat config) · `tsc --noEmit`
 
 ## Architecture
 
@@ -76,7 +76,7 @@ lib/
     store/                      CreationStore: file and PostgreSQL implementations
     image/                      ImageProvider: flux2, nano-banana, demo, selector
     rate-limit.ts / http.ts / view.ts
-tests/                          95 unit tests (Vitest)
+tests/                          97 unit tests (Vitest)
 docs/                           Transformation report (EN/ES) and Vercel deployment guide (ES)
 ```
 
@@ -111,7 +111,7 @@ npm run build       # production build
 npm run start       # production server
 npm run lint        # ESLint (flat config, Next 16)
 npm run typecheck   # tsc --noEmit
-npm test            # Vitest (95 tests)
+npm test            # Vitest (97 tests)
 ```
 
 ## Environment variables
