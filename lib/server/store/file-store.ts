@@ -132,6 +132,8 @@ export class FileCreationStore implements CreationStore {
         set: input.set ?? null,
         editTokenHash: input.editTokenHash ?? null,
         variationSalt: input.variationSalt ?? 0,
+        source: input.source ?? "studio",
+        ownerName: input.ownerName ?? null,
       };
       await fs.writeFile(path.join(this.imagesDir, id), input.image.data);
       db.creations.unshift(core);

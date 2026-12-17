@@ -24,6 +24,9 @@ Now: a creation studio with server-side AI (`FLUX.2` / `Nano Banana`), a determi
 | **Editor & variations** | Edit name, HP, category, ability, both moves and flavor (Zod + `PATCH` with guest creator token or session). "Another illustration" and "Another roll" regenerate art or sheet while keeping the creature's identity. |
 | **4-card sets** | One theme + name → 4 original creatures sharing style and finish, numbered 001–004, with a public `/s/[id]` page. ZIP download with 4 card PNGs (1260×1760), illustrations, `set.json` and `LEEME.txt`. |
 | **Print package** | ZIP with **300 DPI** bleed PNG (825×1125), trim PNG (750×1050), A4 sheet with crop marks (PDF), 300 DPI card back and print guide. PNGs declare DPI via the `pHYs` chunk. |
+| **Spanish / English** | Language switcher in the header (cookie `pf_lang`): UI, metadata, Open Graph, JSON-LD and structured data in ES or EN, with the right `<html lang>`. The "Surprise me" button follows the language too. |
+| **Daily pack & missions** | One pack per day per creator (account or guest cookie `pf_actor`): random rarity with **public odds** (55% common, 25% rare, 15% epic, 5% legendary), the card saved to the collection and 6 collection missions with progress bars. |
+| **Public profile, remix & card back** | Public profile `/u/[ownerId]` with stats, OG and grid; "Remix" any card (`/remix/[id]` prefills the studio with type, style and finish); `/dorso` page with the official card back downloadable as a 300 DPI PNG. |
 | **Creature engine** | HP, category, height, weight, Pokédex number, ability, 2 attacks (cost, damage, description), weakness, retreat cost and flavor text — all **deterministic** from the form values. |
 | **AI illustration** | Server-side `ImageProvider` adapter with `FLUX.2` (Black Forest Labs) → `Nano Banana` (Gemini) → `demo` (procedural SVG) priority. Enriched, sanitized English prompt, visible in the UI. |
 | **TCG card** | One component with container queries (`cqw`) that scales from thumbnail to 420 px. Four finishes: Classic Holo, Illustration Rare, Special Art (full-bleed) and Gold Secret. 3D tilt and holo glare follow the pointer. |
@@ -40,7 +43,7 @@ Now: a creation studio with server-side AI (`FLUX.2` / `Nano Banana`), a determi
 - **Zod 4** (shared client/server validation) · **lucide-react**
 - **PostgreSQL** (`pg`, idempotent schema bootstrap) or a local file store
 - **FLUX.2** (BFL API) and **Gemini / Nano Banana** via native `fetch`; no heavy SDKs
-- **Vitest 5** (73 unit tests) · ESLint 9 (flat config) · `tsc --noEmit`
+- **Vitest 5** (86 unit tests) · ESLint 9 (flat config) · `tsc --noEmit`
 
 ## Architecture
 
@@ -70,7 +73,7 @@ lib/
     store/                      CreationStore: file and PostgreSQL implementations
     image/                      ImageProvider: flux2, nano-banana, demo, selector
     rate-limit.ts / http.ts / view.ts
-tests/                          73 unit tests (Vitest)
+tests/                          86 unit tests (Vitest)
 docs/                           Transformation report (EN/ES) and Vercel deployment guide (ES)
 ```
 
@@ -105,7 +108,7 @@ npm run build       # production build
 npm run start       # production server
 npm run lint        # ESLint (flat config, Next 16)
 npm run typecheck   # tsc --noEmit
-npm test            # Vitest (73 tests)
+npm test            # Vitest (86 tests)
 ```
 
 ## Environment variables
@@ -122,6 +125,7 @@ npm test            # Vitest (73 tests)
 | `RATE_LIMIT_GENERATE` | No | Creations per IP every 10 min (default 8). |
 | `RATE_LIMIT_VARIATION` | No | Variations per IP every 10 min (default 12). |
 | `RATE_LIMIT_SETS` | No | Full sets per IP every 10 min (default 2). |
+| `RATE_LIMIT_PACK` | No | Daily packs per IP every 10 min (default 20). |
 | `POKEFORGE_DATA_DIR` | No | File-store directory (default `./.data`; `/tmp/pokeforge-data` on Vercel). |
 | `DEV_AUTH` | No | `1` enables the "Demo local" test login in development only. |
 
@@ -135,6 +139,9 @@ Step-by-step instructions for Neon + AI keys on Vercel: [`docs/GUIA-DESPLIEGUE-V
 | `PATCH` | `/api/creations/:id` | Edits name, description, HP, category, ability, moves and flavor. Requires authenticated owner or `x-edit-token` header. `{ creation }`. |
 | `POST` | `/api/creations/:id/variation` | `{ kind: "art" | "sheet" }`: another illustration (same sheet) or another roll (new sheet). Requires owner or `x-edit-token`. |
 | `POST` | `/api/sets/generate` | `{ theme, setName, style, frame }` → 4 creatures sharing style/finish. `201 { set, creations, editTokens }`. |
+| `GET` | `/api/pack` | Daily pack state: `{ openedToday, creation, odds, resetAt }`. Sets the httpOnly `pf_actor` cookie for guests. |
+| `POST` | `/api/pack` | Opens today's pack (idempotent: returns `alreadyOpened: true` if already opened). `201 { creation, editToken, tier, stars, roll, odds }`. |
+| `GET` | `/api/missions` | Collection mission progress for the actor: `{ missions, completed, total }`. |
 | `GET` | `/api/creations?scope=recent\|mine\|liked&limit=12` | Lists creations (private scopes require a session). |
 | `GET` | `/api/creations/:id` | Public detail + `likes`/`liked` for the current viewer. |
 | `GET` | `/api/creations/:id/image[?download=1]` | Illustration binary with `Cache-Control: immutable`. |

@@ -5,6 +5,8 @@ import { creationIdSchema } from "@/lib/validation";
 import { getStore } from "@/lib/server/store";
 import { getViewer } from "@/lib/server/session";
 import { toCreationView } from "@/lib/server/view";
+import { getLocale } from "@/lib/i18n/server";
+import { translate } from "@/lib/i18n/dictionary";
 
 export const dynamic = "force-dynamic";
 
@@ -14,16 +16,22 @@ interface SetPageProps {
 
 export async function generateMetadata({ params }: SetPageProps): Promise<Metadata> {
   const { setId } = await params;
+  const locale = await getLocale();
   const parsed = creationIdSchema.safeParse(setId);
-  if (!parsed.success) return { title: "Set no encontrado" };
+  if (!parsed.success) return { title: translate(locale, "Set no encontrado") };
   try {
     const list = await getStore().listBySet(parsed.data, { limit: 12 });
     const meta = list[0]?.set;
-    if (!list.length || !meta) return { title: "Set no encontrado" };
-    const title = `Set «${meta.name}» · ${list.length} cartas`;
-    const description = `Un set de ${list.length} criaturas originales forjadas con PokéForge AI: ${list
-      .map((item) => item.name)
-      .join(", ")}.`.slice(0, 180);
+    if (!list.length || !meta) return { title: translate(locale, "Set no encontrado") };
+    const title = translate(locale, "Set «{name}» · {count} cartas", {
+      name: meta.name,
+      count: list.length,
+    });
+    const description = translate(
+      locale,
+      "Un set de {count} criaturas originales forjadas con PokéForge AI: {names}.",
+      { count: list.length, names: list.map((item) => item.name).join(", ") },
+    ).slice(0, 180);
     const imageUrl = `/api/creations/${list[0].id}/og`;
     return {
       title,
@@ -36,7 +44,7 @@ export async function generateMetadata({ params }: SetPageProps): Promise<Metada
             url: imageUrl,
             width: 1200,
             height: 630,
-            alt: `Set «${meta.name}» de PokéForge AI`,
+            alt: translate(locale, "Set «{name}» de PokéForge AI", { name: meta.name }),
           },
         ],
       },
@@ -48,7 +56,7 @@ export async function generateMetadata({ params }: SetPageProps): Promise<Metada
       },
     };
   } catch {
-    return { title: "Set" };
+    return { title: translate(locale, "Set") };
   }
 }
 

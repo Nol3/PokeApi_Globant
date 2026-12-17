@@ -119,6 +119,8 @@ describe("FileCreationStore", () => {
     expect(saved.set).toEqual(set);
     expect(saved.editTokenHash).toBe("a".repeat(64));
     expect(saved.variationSalt).toBe(3);
+    expect(saved.source).toBe("studio");
+    expect(saved.ownerName).toBeNull();
 
     await store.saveCreation({ ...input({ name: "Otra" }), id: "set-otro", set: { ...set, index: 0 } });
     await store.saveCreation({ ...input({ name: "Segunda" }), id: "set-dos", set: { ...set, index: 1 } });
@@ -128,6 +130,18 @@ describe("FileCreationStore", () => {
   });
 
   it("updateCreation modifica ficha, imagen y sal; devuelve null si no existe", async () => {
+    const packed = await store.saveCreation({
+      ...input({ name: "Del sobre" }),
+      id: "del-sobre",
+      ownerId: "guest:11111111-2222-3333-4444-555555555555",
+      ownerName: "Ale",
+      source: "pack",
+    });
+    expect(packed.source).toBe("pack");
+    expect(packed.ownerName).toBe("Ale");
+    expect(packed.ownerId).toBe("guest:11111111-2222-3333-4444-555555555555");
+    const byOwner = await store.listByOwner("guest:11111111-2222-3333-4444-555555555555");
+    expect(byOwner.map((item) => item.id)).toContain("del-sobre");
     await store.saveCreation({ ...input(), id: "editable" });
     const updatedCreature = { ...creature, hp: 333, flavor: "Un texto nuevo para la carta." };
     const updated = await store.updateCreation("editable", {

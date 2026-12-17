@@ -1,5 +1,5 @@
 import type { CardFrame, CreatureStyle, PokemonType } from "../../shared/pokemon";
-import type { Creature, ReferenceMeta, SetMeta } from "../../shared/types";
+import type { Creature, CreationSource, ReferenceMeta, SetMeta } from "../../shared/types";
 
 export interface CreationCore {
   id: string;
@@ -24,6 +24,10 @@ export interface CreationCore {
   editTokenHash: string | null;
   /** Contador de variaciones (sirve también para invalidar la caché de la imagen). */
   variationSalt: number;
+  /** Origen: estudio, set de 4 o sobre diario. */
+  source: CreationSource;
+  /** Nombre visible del creador en el momento de guardar (para el perfil público). */
+  ownerName: string | null;
 }
 
 export interface CreationMeta extends CreationCore {
@@ -41,6 +45,8 @@ export interface NewCreationInput
     | "set"
     | "editTokenHash"
     | "variationSalt"
+    | "source"
+    | "ownerName"
   > {
   id?: string;
   imageMime?: string;
@@ -48,6 +54,8 @@ export interface NewCreationInput
   set?: SetMeta | null;
   editTokenHash?: string | null;
   variationSalt?: number;
+  source?: CreationSource;
+  ownerName?: string | null;
   image: { data: Buffer; mime: string };
 }
 

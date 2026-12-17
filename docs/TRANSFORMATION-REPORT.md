@@ -225,3 +225,14 @@ Step-by-step guide (Spanish): [`GUIA-DESPLIEGUE-VERCEL.md`](GUIA-DESPLIEGUE-VERC
 - **4-card sets** (`lib/sets.ts`, `POST /api/sets/generate`, `/s/[setId]`): theme-driven types, shared style/finish, numbering `001–004`, public page with OG and ZIP export (1260×1760 card PNGs, illustrations, `set.json`, `LEEME.txt`) with a dependency-free ZIP writer (`lib/zip.ts`).
 - **300 DPI print package** (`lib/print-export.ts`, `lib/png-dpi.ts`, `lib/pdf-lite.ts`): bleed PNG 825×1125, trim PNG 750×1050, A4 print sheet with crop marks, card back and guide; `pHYs` 300 DPI metadata verified with Pillow.
 - **Quality:** 73 unit tests across 12 files, `tsc` 0, ESLint 0, 19-route production build and real-browser E2E (photo → generate → edit → variations → print ZIP → 4-card set → set ZIP → set page → 403 without token → mobile no overflow).
+
+
+---
+
+## Second iteration — i18n, daily pack, missions, profile, remix & card back (17 Dec 2026)
+
+- **ES/EN i18n** (`lib/i18n/dictionary.ts`, `lib/i18n/server.ts`, `components/pokeforge/I18nProvider.tsx`): `pf_lang` cookie, EN dictionary keyed by Spanish source strings (~420 keys with Spanish fallback), header switcher, localized `<html lang>`, metadata, Open Graph, Twitter, JSON-LD and "Surprise me" ideas.
+- **Daily pack & missions** (`lib/pack.ts`, `lib/missions.ts`, `app/api/pack/route.ts`, `app/api/missions/route.ts`, `components/pokeforge/DailySection.tsx`): public odds 55/25/15/5 verified over 10,000 rolls; one pack per UTC day per actor; guests get an httpOnly `pf_actor` cookie and `ownerId` `guest:<uuid>`; missions for types, finishes, count, pack, complete set and reference photo; generate and sets routes now persist `source` and `ownerName`.
+- **Public profile, remix & card back** (`app/u/[ownerId]`, `app/remix/[id]`, `app/dorso`, `components/pokeforge/{ProfileView,CardBackView}.tsx`): profile with OG and stats; remix that prefills the studio from samples or real creations; reusable card back (`renderCardBackCanvas`) downloadable as 300 DPI PNG (750×1050, `pHYs` verified with Pillow, distinct ES/EN output).
+- **Store:** new `source` and `owner_name` columns with idempotent PostgreSQL migration and defaults in the file store.
+- **Quality:** 86 tests across 15 files, 23 production routes, `tsc` 0, ESLint 0; real-browser E2E: ES→EN→ES switch, odds and idempotent pack opening, missions 1/6→3/6, guest-token edit (200), `/u/123456` profile with canonical and OG, 404 for guest profiles, sample and real remix, 300 DPI card back download in both languages, 4-card set and mobile no-overflow, zero console errors.

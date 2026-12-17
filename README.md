@@ -26,6 +26,9 @@ Ahora: un estudio de creación con IA en servidor (`FLUX.2` / `Nano Banana`), un
 | **Editor y variaciones** | Edita nombre, PS, categoría, habilidad, los dos ataques y el flavor (Zod + `PATCH` con token de creador invitado o sesión). «Otra ilustración» y «Otra tirada» regeneran arte o ficha conservando la identidad de la criatura. |
 | **Sets de 4** | Un tema + nombre → 4 criaturas originales con estilo y acabado comunes, numeración 001–004 y página pública `/s/[id]`. Descarga ZIP con las 4 cartas PNG (1260×1760), las ilustraciones, `set.json` y `LEEME.txt`. |
 | **Paquete de impresión** | ZIP con PNG a **300 DPI** con sangrado (825×1125), PNG de recorte (750×1050), hoja A4 con marcas de corte (PDF), dorso a 300 DPI y guía de impresión. Los PNG declaran su DPI con el chunk `pHYs`. |
+| **Español / English** | Selector de idioma en la cabecera (cookie `pf_lang`): interfaz, metadatos, Open Graph, JSON-LD y datos estructurados en ES o EN, con `<html lang>` correcto. El botón «Sorpréndeme» también cambia de idioma. |
+| **Sobre diario y misiones** | Un sobre al día por creador (cuenta o cookie de invitado `pf_actor`): rareza aleatoria con **probabilidades públicas** (55 % común, 25 % rara, 15 % épica, 5 % legendaria), carta guardada en la colección y 6 misiones de colección con barras de progreso. |
+| **Perfil público, remix y dorso** | Perfil público `/u/[ownerId]` con estadísticas, OG y grid; «Remixar» cualquier carta (`/remix/[id]` precarga el estudio con tipo, estilo y acabado); página `/dorso` con el dorso oficial descargable en PNG 300 DPI. |
 | **Motor de criatura** | HP, categoría, altura, peso, nº de Pokédex, habilidad, 2 ataques (coste, daño y descripción), debilidad, coste de retirada y flavor **deterministas** a partir de los datos del formulario. |
 | **Ilustración con IA** | Adaptador `ImageProvider` en servidor con prioridad `FLUX.2` (Black Forest Labs) → `Nano Banana` (Gemini) → `demo` (SVG procedural). Prompt enriquecido en inglés, saneado y visible en la UI. |
 | **Carta TCG** | Componente único con container queries (`cqw`) que escala de miniatura a 420 px. Cuatro acabados: Holo Clásica, Ilustración Rara, Arte Especial (a sangre) y Secreta Dorada. Tilt 3D y brillo holo que siguen al puntero. |
@@ -42,7 +45,7 @@ Ahora: un estudio de creación con IA en servidor (`FLUX.2` / `Nano Banana`), un
 - **Zod 4** (validación compartida cliente/servidor) · **lucide-react**
 - **PostgreSQL** (`pg`, esquema creado de forma idempotente) o almacén de ficheros local
 - **FLUX.2** (BFL API) y **Gemini / Nano Banana** vía `fetch` nativo; sin SDKs pesados
-- **Vitest 5** (73 tests unitarios) · ESLint 9 (flat config) · `tsc --noEmit`
+- **Vitest 5** (86 tests unitarios) · ESLint 9 (flat config) · `tsc --noEmit`
 
 ## Arquitectura
 
@@ -72,7 +75,7 @@ lib/
     store/                      CreationStore: implementación fichero + PostgreSQL
     image/                      ImageProvider: flux2, nano-banana, demo, selector
     rate-limit.ts / http.ts / view.ts
-tests/                          73 tests unitarios (Vitest)
+tests/                          86 tests unitarios (Vitest)
 docs/INFORME-TRANSFORMACION.md  Auditoría, análisis competitivo, plan por fases
 ```
 
@@ -107,7 +110,7 @@ npm run build       # build de producción
 npm run start       # servidor de producción
 npm run lint        # ESLint (flat config, Next 16)
 npm run typecheck   # tsc --noEmit
-npm test            # Vitest (73 tests)
+npm test            # Vitest (86 tests)
 ```
 
 ## Variables de entorno
@@ -124,6 +127,7 @@ npm test            # Vitest (73 tests)
 | `RATE_LIMIT_GENERATE` | No | Creaciones por IP cada 10 min (defecto 8). |
 | `RATE_LIMIT_VARIATION` | No | Variaciones por IP cada 10 min (defecto 12). |
 | `RATE_LIMIT_SETS` | No | Sets completos por IP cada 10 min (defecto 2). |
+| `RATE_LIMIT_PACK` | No | Sobres diarios por IP cada 10 min (defecto 20). |
 | `POKEFORGE_DATA_DIR` | No | Directorio del almacén de ficheros (defecto `./.data`; `/tmp/pokeforge-data` en Vercel). |
 | `DEV_AUTH` | No | `1` activa el login de prueba «Demo local» solo en desarrollo. |
 
@@ -135,6 +139,9 @@ npm test            # Vitest (73 tests)
 | `PATCH` | `/api/creations/:id` | Edita nombre, descripción, PS, categoría, habilidad, ataques y flavor. Requiere dueño autenticado o cabecera `x-edit-token`. `{ creation }`. |
 | `POST` | `/api/creations/:id/variation` | `{ kind: "art" | "sheet" }`: otra ilustración (misma ficha) u otra tirada (nueva ficha). Requiere dueño o `x-edit-token`. |
 | `POST` | `/api/sets/generate` | `{ theme, setName, style, frame }` → 4 criaturas con estilo/acabado comunes. `201 { set, creations, editTokens }`. |
+| `GET` | `/api/pack` | Estado del sobre diario: `{ openedToday, creation, odds, resetAt }`. Fija la cookie httpOnly `pf_actor` en invitados. |
+| `POST` | `/api/pack` | Abre el sobre de hoy (idempotente: si ya se abrió devuelve `alreadyOpened: true`). `201 { creation, editToken, tier, stars, roll, odds }`. |
+| `GET` | `/api/missions` | Progreso de las 6 misiones de colección del actor: `{ missions, completed, total }`. |
 | `GET` | `/api/creations?scope=recent\|mine\|liked&limit=12` | Lista creaciones (las privadas exigen sesión). |
 | `GET` | `/api/creations/:id` | Detalle público + `likes`/`liked` según visitante. |
 | `GET` | `/api/creations/:id/image[?download=1]` | Binario de la ilustración con `Cache-Control: immutable`. |

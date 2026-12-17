@@ -84,7 +84,25 @@ export const INSPIRATIONS: GenerateRequest[] = [
   },
 ];
 
-export function pickRandomInspiration(excludeName?: string): GenerateRequest {
+/** Descripciones en inglés para el botón "Surprise me" cuando el idioma es EN. */
+export const INSPIRATION_EN: Record<string, string> = {
+  Pyrofel: "Small copper-furred fox whose tail is a living flame; it leaps between volcanic rocks leaving trails of embers.",
+  Truenox: "Round storm otter with lightning whiskers and cheeks that glow like bulbs; it always smiles before letting out a spark.",
+  Verdrak: "Moss dragon hatchling with leaf horns and a vine tail that blossoms at dusk in an enchanted forest.",
+  Aurelyn: "Celestial owl with golden feathers, moon eyes and wings embroidered with stars; it guards dreams from a floating garden.",
+  Maren: "Liquid-water dolphin that changes shape, with foam fins and a pearl heart that shines beneath the waves.",
+  Glaswick: "Tiny transparent-ice penguin with a frost scarf and snowflakes spinning around its head.",
+  Ferrumo: "Hedgehog-shaped automaton built from brass gears with a lit lantern on its chest that guides travellers.",
+  Nyxol: "Ancient lantern possessed by a curious spirit, covered in moss and runes that glow violet after dark.",
+  Sage: "Crystal cat with a luminous third eye that floats among constellations and turns dreams into little stars.",
+  Bramblex: "Giant beetle with an amber shell and moss-covered wing cases; at night its body fills with fireflies.",
+};
+
+export function pickRandomInspiration(excludeName?: string, locale: "es" | "en" = "es"): GenerateRequest {
   const pool = INSPIRATIONS.filter((item) => item.name !== excludeName);
-  return pool[Math.floor(Math.random() * pool.length)] ?? INSPIRATIONS[0];
+  const picked = pool[Math.floor(Math.random() * pool.length)] ?? INSPIRATIONS[0];
+  if (locale === "en" && INSPIRATION_EN[picked.name]) {
+    return { ...picked, description: INSPIRATION_EN[picked.name] };
+  }
+  return picked;
 }

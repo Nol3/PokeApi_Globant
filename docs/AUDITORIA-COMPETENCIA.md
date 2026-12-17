@@ -35,7 +35,12 @@
 - **P1 · Sets de 4 cartas con ZIP:** `POST /api/sets/generate` (4 tipos según el tema, estilo/acabado comunes, numeración `001–004`), página pública `/s/[id]`, ZIP con cartas 1260×1760, ilustraciones, `set.json` y `LEEME.txt`.
 - **P1 · Paquete de impresión 300 DPI:** ZIP con PNG con sangrado 825×1125, recorte 750×1050, hoja A4 con marcas de corte (PDF), dorso a 300 DPI y guía; chunk `pHYs` a 300 DPI verificado con Pillow.
 - **Calidad:** 12 archivos de test / **73 tests** unitarios en verde (zip, png-dpi, pdf, sets, imagen de referencia, edit token y proveedores con foto), `tsc` 0, ESLint 0 y build de producción con 19 rutas.
-- **Pendiente para la próxima iteración:** i18n ES/EN, sobre diario con probabilidades y misiones, perfil público/remix, PWA, analítica y activar las claves reales + `DATABASE_URL` en Vercel (sigue siendo el P0 de configuración).
+- **Segunda iteración (mismo 17 de diciembre de 2026):**
+  - **i18n ES/EN:** cookie `pf_lang`, diccionario de ~420 claves, selector en cabecera, metadatos/OG/JSON-LD en ambos idiomas y `<html lang>` dinámico (páginas dinámicas `ƒ`).
+  - **Sobre diario y misiones:** `GET/POST /api/pack` con odds públicas (55/25/15/5 verificadas por test sobre los 10 000 resultados), un sobre por día y actor (cuenta GitHub o cookie de invitado `pf_actor`), y `GET /api/missions` con 6 retos calculados en servidor; sección `#sobre` con probabilidades visibles, carta revelada y barras de progreso.
+  - **Perfil público, remix y dorso:** `/u/[ownerId]` con estadísticas, OG y grid; `/remix/[id]` que precarga el estudio; `/dorso` con canvas del dorso oficial y descarga PNG 300 DPI (750×1050); el dorso impreso usa el idioma activo.
+  - **Calidad:** 15 archivos / **86 tests** unitarios (pack, misiones, i18n, actor, almacén con `source`/`ownerName`), E2E real de las 3 funciones + cambio de idioma + regresión del flujo anterior, 23 rutas de build, `tsc` 0 y ESLint 0.
+- **Pendiente para la próxima iteración:** animación de apertura del sobre (flip/confeti), PWA/instalación, analítica, moderación de galería, y activar las claves reales + `DATABASE_URL` en Vercel (sigue siendo el P0 de configuración para que sobre, perfil y ediciones sean durables).
 
 **Dónde invertir después.** Tres apuestas en este orden: **(1)** foto/referencia → criatura, **(2)** editor de carta + «otra ilustración»/variaciones, **(3)** sets de 4–6 cartas con paquete de impresión (300 DPI, sangrado, dorso). A continuación, i18n ES/EN y una capa de colección (sobre diario con probabilidades + misiones de progreso de los 18 tipos). El plan por sprints está en la sección 7.
 

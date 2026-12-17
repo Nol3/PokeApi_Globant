@@ -28,6 +28,7 @@ export function toCreationView(
         : `/api/creations/${meta.id}/image`,
     reference: meta.reference ?? null,
     set: meta.set ?? null,
+    source: meta.source ?? "studio",
     ...(options?.imageDataUrl ? { imageDataUrl: options.imageDataUrl } : {}),
   };
 }

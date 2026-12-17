@@ -57,7 +57,7 @@ const NAME_PARTS: Record<PokemonType, { prefixes: string[]; suffixes: string[] }
   fairy: { prefixes: ["Fae", "Luli", "Aura", "Sylph"], suffixes: ["miel", "ette", "lina", "mora"] },
 };
 
-const TYPE_ARCHETYPES: Record<PokemonType, string> = {
+export const TYPE_ARCHETYPES: Record<PokemonType, string> = {
   normal: "un pequeño mamífero de pelaje suave y mirada curiosa",
   fire: "un felino de ascuas que deja estelas de fuego al correr",
   water: "una nutria de corrientes que guarda perlas de marea",
@@ -97,6 +97,20 @@ export function pickSetTypes(theme: string): PokemonType[] {
   return Array.from({ length: SET_SIZE }, (_, i) => DEFAULT_TYPES[(rotation + i) % DEFAULT_TYPES.length]);
 }
 
+/** Arquetipo descriptivo (en español) para el tipo dado. */
+export function archetypeForType(type: PokemonType): string {
+  return TYPE_ARCHETYPES[type];
+}
+
+/** Inventa un nombre propio original para un tipo a partir de un número. */
+export function inventCreatureName(type: PokemonType, seed: number, offset = 0): string {
+  const parts = NAME_PARTS[type];
+  const prefix = parts.prefixes[(Math.abs(seed) + offset * 3) % parts.prefixes.length];
+  const suffix =
+    parts.suffixes[(Math.floor(Math.abs(seed) / 7) + offset) % parts.suffixes.length];
+  return `${prefix}${suffix}`;
+}
+
 export function setCodePrefix(setName: string): string {
   const letters = setName
     .normalize("NFD")
@@ -122,10 +136,7 @@ export function buildSetBriefs(input: SetBriefInput): SetBrief[] {
   );
 
   return types.map((type, index) => {
-    const parts = NAME_PARTS[type];
-    const prefix = parts.prefixes[(base + index * 3) % parts.prefixes.length];
-    const suffix = parts.suffixes[(Math.floor(base / 7) + index) % parts.suffixes.length];
-    const name = `${prefix}${suffix}`;
+    const name = inventCreatureName(type, base, index);
     const description = `${TYPE_ARCHETYPES[type].charAt(0).toUpperCase()}${TYPE_ARCHETYPES[type].slice(1)}; ${STYLE_TAG[input.style]}. Parte del set «${setName}»: ${theme}.`;
     return {
       index,

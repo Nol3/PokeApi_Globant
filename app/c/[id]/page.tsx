@@ -6,6 +6,8 @@ import { getStore } from "@/lib/server/store";
 import { getViewer } from "@/lib/server/session";
 import { toCreationView } from "@/lib/server/view";
 import { FRAME_META, TYPE_LABEL } from "@/lib/shared/pokemon";
+import { getLocale } from "@/lib/i18n/server";
+import { translate } from "@/lib/i18n/dictionary";
 
 export const dynamic = "force-dynamic";
 
@@ -15,17 +17,26 @@ interface SharedPageProps {
 
 export async function generateMetadata({ params }: SharedPageProps): Promise<Metadata> {
   const { id } = await params;
+  const locale = await getLocale();
   const parsed = creationIdSchema.safeParse(id);
-  if (!parsed.success) return { title: "Carta no encontrada" };
+  if (!parsed.success) return { title: translate(locale, "Carta no encontrada") };
   try {
     const creation = await getStore().getCreation(parsed.data);
-    if (!creation) return { title: "Carta no encontrada" };
-    const title = `${creation.name} · Carta ${FRAME_META[creation.frame].label}`;
-    const description =
-      `${creation.name} es una criatura de tipo ${TYPE_LABEL[creation.type]} con ${creation.creature.hp} PS: ${creation.description}`.slice(
-        0,
-        180,
-      );
+    if (!creation) return { title: translate(locale, "Carta no encontrada") };
+    const title = translate(locale, "{name} · Carta {frame}", {
+      name: creation.name,
+      frame: translate(locale, FRAME_META[creation.frame].label),
+    });
+    const description = translate(
+      locale,
+      "{name} es una criatura de tipo {type} con {hp} PS: {description}",
+      {
+        name: creation.name,
+        type: translate(locale, TYPE_LABEL[creation.type]),
+        hp: creation.creature.hp,
+        description: creation.description,
+      },
+    ).slice(0, 180);
     const imageUrl = `/api/creations/${creation.id}/og`;
     return {
       title,
@@ -38,7 +49,10 @@ export async function generateMetadata({ params }: SharedPageProps): Promise<Met
             url: imageUrl,
             width: 1200,
             height: 630,
-            alt: `Carta TCG de ${creation.name}, criatura de tipo ${TYPE_LABEL[creation.type]}`,
+            alt: translate(locale, "Carta TCG de {name}, criatura de tipo {type}", {
+              name: creation.name,
+              type: translate(locale, TYPE_LABEL[creation.type]),
+            }),
           },
         ],
       },
@@ -50,7 +64,7 @@ export async function generateMetadata({ params }: SharedPageProps): Promise<Met
       },
     };
   } catch {
-    return { title: "Carta" };
+    return { title: translate(locale, "Carta") };
   }
 }
 

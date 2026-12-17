@@ -17,6 +17,7 @@ import { cn } from "@/lib/utils";
 import { copyShareLink, downloadBlob, downloadIllustration, slugify } from "@/lib/download";
 import { getEditToken } from "@/lib/edit-tokens";
 import type { CreationView } from "@/lib/shared/types";
+import { useI18n } from "./I18nProvider";
 import { useToast } from "./ToastProvider";
 
 interface CreationActionsProps {
@@ -34,7 +35,8 @@ export function CreationActions({
   onEdit,
   className,
 }: CreationActionsProps) {
-  const { data: session } = useSession();
+  const auth = useSession();
+  const { locale, t } = useI18n();
   const { toast } = useToast();
   const [likePending, setLikePending] = useState(false);
   const [cardPending, setCardPending] = useState(false);
@@ -50,18 +52,18 @@ export function CreationActions({
     setEditToken(getEditToken(creation.id));
   }, [creation.id]);
 
-  const viewerId = (session?.user as { id?: string } | undefined)?.id;
+  const viewerId = (auth.data?.user as { id?: string } | undefined)?.id;
   const isOwner = Boolean(viewerId && creation.ownerId && viewerId === creation.ownerId);
   const canManage = !creation.isExample && (Boolean(editToken) || isOwner);
 
   const handleLike = async () => {
-    if (!session) {
+    if (!auth.data) {
       toast({
-        title: "Guarda tus criaturas favoritas",
-        description: "Inicia sesión con GitHub para que vivan en tu colección.",
+        title: t("Guarda tus criaturas favoritas"),
+        description: t("Inicia sesión con GitHub para que vivan en tu colección."),
         variant: "info",
         action: {
-          label: "Entrar con GitHub",
+          label: t("Entrar con GitHub"),
           onClick: () =>
             signIn("github", {
               callbackUrl: typeof window !== "undefined" ? window.location.href : "/",
@@ -82,14 +84,14 @@ export function CreationActions({
         error?: string;
       };
       if (!response.ok) {
-        throw new Error(payload.error || "No se pudo actualizar tu colección.");
+        throw new Error(t(payload.error || "No se pudo actualizar tu colección."));
       }
       onUpdate({ liked: Boolean(payload.liked), likes: Number(payload.likes ?? creation.likes) });
       onMutated?.();
     } catch (error) {
       toast({
-        title: "No se pudo guardar",
-        description: error instanceof Error ? error.message : "Inténtalo de nuevo.",
+        title: t("No se pudo guardar"),
+        description: error instanceof Error ? error.message : t("Inténtalo de nuevo."),
         variant: "error",
       });
     } finally {
@@ -105,14 +107,14 @@ export function CreationActions({
       const blob = await renderCreationCardPng(creation, { scale: 2.5 });
       downloadBlob(blob, `${slugify(creation.name) || "criatura"}-carta-tcg.png`);
       toast({
-        title: "Carta descargada",
-        description: "PNG a 1575 × 2200 px, listo para imprimir o compartir.",
+        title: t("Carta descargada"),
+        description: t("PNG a 1575 × 2200 px, listo para imprimir o compartir."),
         variant: "success",
       });
     } catch (error) {
       toast({
-        title: "No se pudo exportar la carta",
-        description: error instanceof Error ? error.message : "Inténtalo de nuevo.",
+        title: t("No se pudo exportar la carta"),
+        description: error instanceof Error ? error.message : t("Inténtalo de nuevo."),
         variant: "error",
       });
     } finally {
@@ -125,17 +127,17 @@ export function CreationActions({
     setPrintPending(true);
     try {
       const { buildPrintPackage } = await import("@/lib/print-export");
-      const pkg = await buildPrintPackage(creation);
+      const pkg = await buildPrintPackage(creation, locale);
       downloadBlob(pkg.blob, pkg.fileName);
       toast({
-        title: "Paquete de impresión descargado",
+        title: t("Paquete de impresión descargado"),
         description: pkg.specs,
         variant: "success",
       });
     } catch (error) {
       toast({
-        title: "No se pudo preparar la impresión",
-        description: error instanceof Error ? error.message : "Inténtalo de nuevo.",
+        title: t("No se pudo preparar la impresión"),
+        description: error instanceof Error ? error.message : t("Inténtalo de nuevo."),
         variant: "error",
       });
     } finally {
@@ -149,14 +151,14 @@ export function CreationActions({
     try {
       await downloadIllustration(creation);
       toast({
-        title: "Ilustración descargada",
-        description: "Se ha guardado la imagen original en tu dispositivo.",
+        title: t("Ilustración descargada"),
+        description: t("Se ha guardado la imagen original en tu dispositivo."),
         variant: "success",
       });
     } catch (error) {
       toast({
-        title: "No se pudo descargar la ilustración",
-        description: error instanceof Error ? error.message : "Inténtalo de nuevo.",
+        title: t("No se pudo descargar la ilustración"),
+        description: error instanceof Error ? error.message : t("Inténtalo de nuevo."),
         variant: "error",
       });
     } finally {
@@ -170,14 +172,14 @@ export function CreationActions({
     try {
       const url = await copyShareLink(creation);
       toast({
-        title: "Enlace copiado",
+        title: t("Enlace copiado"),
         description: url,
         variant: "success",
       });
     } catch (error) {
       toast({
-        title: "No se pudo copiar el enlace",
-        description: error instanceof Error ? error.message : "Copia la URL manualmente.",
+        title: t("No se pudo copiar el enlace"),
+        description: error instanceof Error ? error.message : t("Copia la URL manualmente."),
         variant: "error",
       });
     } finally {
@@ -202,22 +204,22 @@ export function CreationActions({
         error?: string;
       };
       if (!response.ok || !payload.creation) {
-        throw new Error(payload.error || "No se pudo generar la variación.");
+        throw new Error(t(payload.error || "No se pudo generar la variación."));
       }
       onUpdate(payload.creation);
       onMutated?.();
       toast({
-        title: kind === "art" ? "Nueva ilustración lista" : "Nueva tirada lista",
+        title: kind === "art" ? t("Nueva ilustración lista") : t("Nueva tirada lista"),
         description:
           kind === "art"
-            ? "Misma ficha y personaje, otra interpretación visual."
-            : "PS, habilidad y ataques recalculados para la misma criatura.",
+            ? t("Misma ficha y personaje, otra interpretación visual.")
+            : t("PS, habilidad y ataques recalculados para la misma criatura."),
         variant: "success",
       });
     } catch (error) {
       toast({
-        title: "No se pudo generar la variación",
-        description: error instanceof Error ? error.message : "Inténtalo de nuevo.",
+        title: t("No se pudo generar la variación"),
+        description: error instanceof Error ? error.message : t("Inténtalo de nuevo."),
         variant: "error",
       });
     } finally {
@@ -237,8 +239,14 @@ export function CreationActions({
             aria-pressed={creation.liked}
             aria-label={
               creation.liked
-                ? `Quitar ${creation.name} de favoritos (${creation.likes} me gusta)`
-                : `Añadir ${creation.name} a favoritos (${creation.likes} me gusta)`
+                ? t("Quitar {name} de favoritos ({likes} me gusta)", {
+                    name: creation.name,
+                    likes: creation.likes,
+                  })
+                : t("Añadir {name} a favoritos ({likes} me gusta)", {
+                    name: creation.name,
+                    likes: creation.likes,
+                  })
             }
             className={cn(
               "btn px-3.5",
@@ -257,7 +265,7 @@ export function CreationActions({
                 className={creation.liked ? "text-rose-300" : ""}
               />
             )}
-            <span>{creation.liked ? "Guardada" : "Me gusta"}</span>
+            <span>{creation.liked ? t("Guardada") : t("Me gusta")}</span>
             <span className="rounded-md bg-black/25 px-1.5 py-0.5 text-[11px] font-semibold tabular-nums text-slate-200">
               {creation.likes}
             </span>
@@ -276,7 +284,7 @@ export function CreationActions({
           ) : (
             <Download size={16} aria-hidden />
           )}
-          {cardPending ? "Exportando…" : "Descargar carta"}
+          {cardPending ? t("Exportando…") : t("Descargar carta")}
         </button>
 
         <button
@@ -285,15 +293,15 @@ export function CreationActions({
           onClick={handleDownloadPrint}
           disabled={printPending}
           className="btn-ghost px-3.5"
-          aria-label="Descargar paquete de impresión a 300 DPI con sangrado y dorso"
-          title="Paquete de impresión: PNG 300 DPI con sangrado, hoja A4, dorso y guía"
+          aria-label={t("Descargar paquete de impresión a 300 DPI con sangrado y dorso")}
+          title={t("Paquete de impresión: PNG 300 DPI con sangrado, hoja A4, dorso y guía")}
         >
           {printPending ? (
             <Loader2 size={16} className="animate-spin" aria-hidden />
           ) : (
             <Printer size={16} aria-hidden />
           )}
-          <span>{printPending ? "Preparando…" : "Imprimir"}</span>
+          <span>{printPending ? t("Preparando…") : t("Imprimir")}</span>
         </button>
 
         <button
@@ -302,14 +310,14 @@ export function CreationActions({
           onClick={handleDownloadImage}
           disabled={imagePending}
           className="btn-ghost px-3.5"
-          aria-label="Descargar ilustración original"
+          aria-label={t("Descargar ilustración original")}
         >
           {imagePending ? (
             <Loader2 size={16} className="animate-spin" aria-hidden />
           ) : (
             <ImageIcon size={16} aria-hidden />
           )}
-          <span>Ilustración</span>
+          <span>{t("Ilustración")}</span>
         </button>
 
         {!creation.isExample ? (
@@ -319,14 +327,14 @@ export function CreationActions({
             onClick={handleShare}
             disabled={sharePending}
             className="btn-ghost px-3.5"
-            aria-label="Copiar enlace para compartir la carta"
+            aria-label={t("Copiar enlace para compartir la carta")}
           >
             {sharePending ? (
               <Loader2 size={16} className="animate-spin" aria-hidden />
             ) : (
               <Share2 size={16} aria-hidden />
             )}
-            <span>Compartir</span>
+            <span>{t("Compartir")}</span>
           </button>
         ) : null}
       </div>
@@ -334,7 +342,7 @@ export function CreationActions({
       {canManage ? (
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-500">
-            Tu carta
+            {t("Tu carta")}
           </span>
           {onEdit ? (
             <button
@@ -342,10 +350,10 @@ export function CreationActions({
               data-testid="edit-button"
               onClick={() => onEdit(creation)}
               className="btn-ghost px-3.5"
-              aria-label="Editar nombre, PS, habilidad, ataques y flavor"
+              aria-label={t("Editar nombre, PS, habilidad, ataques y flavor")}
             >
               <Pencil size={16} aria-hidden />
-              <span>Editar</span>
+              <span>{t("Editar")}</span>
             </button>
           ) : null}
           <button
@@ -354,15 +362,15 @@ export function CreationActions({
             onClick={() => handleVariation("art")}
             disabled={variationPending !== null}
             className="btn-ghost px-3.5"
-            aria-label="Generar otra ilustración para esta carta"
-            title="Otra ilustración: misma ficha, nueva interpretación visual"
+            aria-label={t("Generar otra ilustración para esta carta")}
+            title={t("Otra ilustración: misma ficha, nueva interpretación visual")}
           >
             {variationPending === "art" ? (
               <Loader2 size={16} className="animate-spin" aria-hidden />
             ) : (
               <RefreshCw size={16} aria-hidden />
             )}
-            <span>{variationPending === "art" ? "Ilustrando…" : "Otra ilustración"}</span>
+            <span>{variationPending === "art" ? t("Ilustrando…") : t("Otra ilustración")}</span>
           </button>
           <button
             type="button"
@@ -370,15 +378,15 @@ export function CreationActions({
             onClick={() => handleVariation("sheet")}
             disabled={variationPending !== null}
             className="btn-ghost px-3.5"
-            aria-label="Generar otra tirada de PS, habilidad y ataques"
-            title="Otra tirada: nuevos PS, habilidad y ataques para la misma criatura"
+            aria-label={t("Generar otra tirada de PS, habilidad y ataques")}
+            title={t("Otra tirada: nuevos PS, habilidad y ataques para la misma criatura")}
           >
             {variationPending === "sheet" ? (
               <Loader2 size={16} className="animate-spin" aria-hidden />
             ) : (
               <Dices size={16} aria-hidden />
             )}
-            <span>{variationPending === "sheet" ? "Tirando…" : "Otra tirada"}</span>
+            <span>{variationPending === "sheet" ? t("Tirando…") : t("Otra tirada")}</span>
           </button>
         </div>
       ) : null}

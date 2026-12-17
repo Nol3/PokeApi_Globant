@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useMemo, useRef, useState } from "react";
 import { AlertCircle, CheckCircle2, Info, X } from "lucide-react";
+import { useI18n } from "./I18nProvider";
 
 type ToastVariant = "success" | "error" | "info";
 
@@ -31,6 +32,7 @@ interface ToastContextValue {
 const ToastContext = createContext<ToastContextValue | null>(null);
 
 export function ToastProvider({ children }: { children: React.ReactNode }) {
+  const { t } = useI18n();
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const counter = useRef(0);
 
@@ -107,7 +109,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
               <button
                 type="button"
                 onClick={() => dismiss(item.id)}
-                aria-label="Cerrar aviso"
+                aria-label={t("Cerrar aviso")}
                 className="rounded-md p-1 text-slate-400 transition hover:bg-white/10 hover:text-white"
               >
                 <X size={14} aria-hidden />
@@ -123,7 +125,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
 export function useToast(): ToastContextValue {
   const context = useContext(ToastContext);
   if (!context) {
-    throw new Error("useToast debe usarse dentro de ToastProvider");
+    throw new Error("useToast must be used within ToastProvider");
   }
   return context;
 }

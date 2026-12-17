@@ -2,10 +2,12 @@
 
 import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
-import { Sparkles, X } from "lucide-react";
+import Link from "next/link";
+import { Shuffle, Sparkles, X } from "lucide-react";
 import { FRAME_META, STYLE_META, TYPE_LABEL, TYPE_THEMES } from "@/lib/shared/pokemon";
 import type { CreationView } from "@/lib/shared/types";
 import { CreationActions } from "./CreationActions";
+import { useI18n } from "./I18nProvider";
 import { TcgCard } from "./TcgCard";
 import { TypeIcon, TypePill } from "./icons";
 
@@ -26,6 +28,7 @@ export function CardModal({
   onUseExample,
   onEdit,
 }: CardModalProps) {
+  const { t } = useI18n();
   const closeRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
@@ -52,12 +55,12 @@ export function CardModal({
       className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-6"
       role="dialog"
       aria-modal="true"
-      aria-label={`${creation.name} — detalle de la carta`}
+      aria-label={t("{name} — detalle de la carta", { name: creation.name })}
       data-testid="card-modal"
     >
       <button
         type="button"
-        aria-label="Cerrar detalle"
+        aria-label={t("Cerrar detalle")}
         onClick={onClose}
         className="absolute inset-0 cursor-default bg-[#03060f]/85 backdrop-blur-md"
       />
@@ -66,7 +69,7 @@ export function CardModal({
           ref={closeRef}
           type="button"
           onClick={onClose}
-          aria-label="Cerrar"
+          aria-label={t("Cerrar")}
           className="absolute right-4 top-4 z-10 rounded-xl border border-white/10 bg-white/5 p-2 text-slate-300 transition hover:bg-white/10 hover:text-white"
         >
           <X size={18} aria-hidden />
@@ -85,25 +88,35 @@ export function CardModal({
           <div className="min-w-0 pt-2 md:pt-6">
             <div className="flex flex-wrap items-center gap-2">
               <TypePill type={creation.type} />
-              <span className="chip">{style.label}</span>
-              <span className="chip">{frame.label}</span>
+              <span className="chip">{t(style.label)}</span>
+              <span className="chip">{t(frame.label)}</span>
               {creation.set ? (
                 <span className="chip" data-testid="set-chip">
-                  Set {creation.set.name} · {String(creation.set.index + 1).padStart(3, "0")}/
-                  {String(creation.set.size).padStart(3, "0")}
+                  {t("Set {name} · {index}/{size}", {
+                    name: creation.set.name,
+                    index: String(creation.set.index + 1).padStart(3, "0"),
+                    size: String(creation.set.size).padStart(3, "0"),
+                  })}
+                </span>
+              ) : null}
+              {creation.source === "pack" ? (
+                <span className="chip border-sky-300/30 text-sky-100" data-testid="pack-chip">
+                  {t("Sobre diario")}
                 </span>
               ) : null}
               {creation.reference ? (
                 <span
                   className="chip border-emerald-300/30 text-emerald-100"
                   data-testid="reference-chip"
-                  title={`Paleta extraída de la foto: ${creation.reference.palette.join(", ") || "sin colores"}`}
+                  title={t("Paleta extraída de la foto: {palette}", {
+                    palette: creation.reference.palette.join(", ") || t("sin colores"),
+                  })}
                 >
-                  Foto de referencia
+                  {t("Foto de referencia")}
                 </span>
               ) : null}
               {creation.isExample ? (
-                <span className="chip border-amber-300/30 text-amber-200">Ejemplo</span>
+                <span className="chip border-amber-300/30 text-amber-200">{t("Ejemplo")}</span>
               ) : null}
             </div>
 
@@ -114,12 +127,12 @@ export function CardModal({
 
             <dl className="mt-5 grid grid-cols-2 gap-2 text-xs sm:grid-cols-3">
               {[
-                ["PS", String(creature.hp)],
-                ["Categoría", creature.category],
-                ["Altura", `${creature.heightM.toFixed(1)} m`],
-                ["Peso", `${creature.weightKg.toFixed(1)} kg`],
-                ["Nº Pokédex", `#${String(creature.dexNumber).padStart(3, "0")}`],
-                ["Rareza", creature.rarity.label],
+                [t("PS"), String(creature.hp)],
+                [t("Categoría"), creature.category],
+                [t("Altura"), `${creature.heightM.toFixed(1)} m`],
+                [t("Peso"), `${creature.weightKg.toFixed(1)} kg`],
+                [t("Nº Pokédex"), `#${String(creature.dexNumber).padStart(3, "0")}`],
+                [t("Rareza"), creature.rarity.label],
               ].map(([label, value]) => (
                 <div key={label} className="rounded-xl border border-white/[0.06] bg-white/[0.025] px-3 py-2">
                   <dt className="text-[10px] uppercase tracking-[0.14em] text-slate-500">{label}</dt>
@@ -131,7 +144,7 @@ export function CardModal({
             <div className="mt-5 space-y-2.5 rounded-2xl border border-white/[0.06] bg-white/[0.02] p-4 text-sm">
               <div>
                 <p className="text-[10px] font-semibold uppercase tracking-[0.16em]" style={{ color: theme.light }}>
-                  Habilidad · {creature.ability.name}
+                  {t("Habilidad · {name}", { name: creature.ability.name })}
                 </p>
                 <p className="mt-1 text-xs leading-relaxed text-slate-300">{creature.ability.description}</p>
               </div>
@@ -142,7 +155,7 @@ export function CardModal({
                       <span
                         role="img"
                         className="inline-flex items-center gap-0.5"
-                        aria-label={`Coste: ${move.cost} energía`}
+                        aria-label={t("Coste: {cost} energía", { cost: move.cost })}
                       >
                         {Array.from({ length: move.cost }).map((_, index) => (
                           <span
@@ -166,16 +179,19 @@ export function CardModal({
               ))}
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-white/[0.06] pt-2.5 text-[11px] text-slate-400">
                 <span>
-                  Debilidad:{" "}
+                  {t("Debilidad:")}{" "}
                   <span className="font-semibold text-slate-200">
-                    {TYPE_LABEL[creature.weakness.type]} {creature.weakness.multiplier}
+                    {t(TYPE_LABEL[creature.weakness.type])} {creature.weakness.multiplier}
                   </span>
                 </span>
                 <span>
-                  Retirada: <span className="font-semibold text-slate-200">{creature.retreat}</span>
+                  {t("Retirada:")} <span className="font-semibold text-slate-200">{creature.retreat}</span>
                 </span>
                 <span>
-                  Altura {creature.heightM.toFixed(1)} m · Peso {creature.weightKg.toFixed(1)} kg
+                  {t("Altura {height} m · Peso {weight} kg", {
+                    height: creature.heightM.toFixed(1),
+                    weight: creature.weightKg.toFixed(1),
+                  })}
                 </span>
               </div>
             </div>
@@ -184,8 +200,7 @@ export function CardModal({
               {creation.isExample ? (
                 <>
                   <p className="text-xs leading-relaxed text-slate-400">
-                    Carta de ejemplo con ilustración de muestra. Puedes descargarla o usarla como
-                    punto de partida para tu propia criatura.
+                    {t("Carta de ejemplo con ilustración de muestra. Puedes descargarla o usarla como punto de partida para tu propia criatura.")}
                   </p>
                   <div className="flex flex-wrap gap-2">
                     {onUseExample ? (
@@ -195,9 +210,13 @@ export function CardModal({
                         className="btn-primary"
                       >
                         <Sparkles size={16} aria-hidden />
-                        Forjar una criatura así
+                        {t("Forjar una criatura así")}
                       </button>
                     ) : null}
+                    <Link href={`/remix/${creation.id}`} className="btn-ghost" data-testid="remix-button">
+                      <Shuffle size={15} aria-hidden />
+                      {t("Remixar")}
+                    </Link>
                   </div>
                   <CreationActions
                     creation={creation}
@@ -214,10 +233,20 @@ export function CardModal({
                     onMutated={onMutated}
                     onEdit={onEdit}
                   />
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Link href={`/remix/${creation.id}`} className="btn-ghost px-3.5" data-testid="remix-button">
+                      <Shuffle size={15} aria-hidden />
+                      {t("Remixar")}
+                    </Link>
+                  </div>
                   <p className="text-[11px] text-slate-400">
                     {creation.provider === "demo"
-                      ? "Modo demo · ilustración vectorial procedural (sin API key de IA)."
-                      : `Ilustración generada con ${creation.provider === "flux2" ? "FLUX.2" : "Nano Banana"} (${creation.model}) en ${(creation.latencyMs / 1000).toFixed(1)} s.`}
+                      ? t("Modo demo · ilustración vectorial procedural (sin API key de IA).")
+                      : t("Ilustración generada con {brand} ({model}) en {seconds} s.", {
+                          brand: creation.provider === "flux2" ? "FLUX.2" : "Nano Banana",
+                          model: creation.model,
+                          seconds: (creation.latencyMs / 1000).toFixed(1),
+                        })}
                   </p>
                 </>
               )}

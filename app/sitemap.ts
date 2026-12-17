@@ -10,5 +10,11 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "weekly",
       priority: 1,
     },
+    {
+      url: `${siteUrl}/dorso`,
+      lastModified: new Date("2026-12-17"),
+      changeFrequency: "monthly",
+      priority: 0.4,
+    },
   ];
 }

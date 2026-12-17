@@ -3,6 +3,7 @@
 import type { CSSProperties } from "react";
 import { Loader2, Sparkles } from "lucide-react";
 import { FRAME_META, TYPE_THEMES, type CardFrame, type PokemonType } from "@/lib/shared/pokemon";
+import { useI18n } from "./I18nProvider";
 
 const STEPS = [
   "Invocando energía elemental…",
@@ -19,6 +20,7 @@ interface CardSkeletonProps {
 
 /** Esqueleto temático de carta TCG mientras se genera la ilustración. */
 export function CardSkeleton({ type, frame, stepIndex = 0 }: CardSkeletonProps) {
+  const { t } = useI18n();
   const theme = TYPE_THEMES[type];
   const frameMeta = FRAME_META[frame];
   const step = STEPS[stepIndex % STEPS.length];
@@ -52,8 +54,8 @@ export function CardSkeleton({ type, frame, stepIndex = 0 }: CardSkeletonProps) 
         </div>
         <div className="tcg-info">
           <div className="tcg-rarity">
-            <span className="tcg-category">Forjando criatura</span>
-            <span className="tcg-rarity-tag">{frameMeta.rarityLabel}</span>
+            <span className="tcg-category">{t("Forjando criatura")}</span>
+            <span className="tcg-rarity-tag">{t(frameMeta.rarityLabel)}</span>
           </div>
           <div className="h-[3.4cqw] w-[62%] animate-pulse rounded-full bg-white/15" />
           <div className="mt-[1.4cqw] h-[2.6cqw] w-[88%] animate-pulse rounded-full bg-white/10" />
@@ -78,7 +80,7 @@ export function CardSkeleton({ type, frame, stepIndex = 0 }: CardSkeletonProps) 
       </div>
       <div className="mt-5 flex items-center justify-center gap-2 text-sm text-slate-300" role="status" aria-live="polite">
         <Loader2 size={16} className="animate-spin text-fuchsia-300" aria-hidden />
-        <span>{step}</span>
+        <span>{t(step)}</span>
       </div>
     </div>
   );

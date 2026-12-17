@@ -47,6 +47,8 @@ export interface SetMeta {
 }
 
 /** Vista pública y serializable de una criatura (sin la imagen en bytes). */
+export type CreationSource = "studio" | "set" | "pack";
+
 export interface CreationView {
   id: string;
   createdAt: string;
@@ -73,6 +75,8 @@ export interface CreationView {
   reference?: ReferenceMeta | null;
   /** Set al que pertenece la carta, si se forjó como parte de un set. */
   set?: SetMeta | null;
+  /** Origen de la carta: estudio, set de 4 o sobre diario. */
+  source?: CreationSource;
 }
 
 export interface GenerateResponse {

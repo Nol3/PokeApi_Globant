@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import { getEditToken } from "@/lib/edit-tokens";
 import { firstIssueMessage, updateCreationSchema } from "@/lib/validation";
 import type { CreationView, UpdateCreationRequest } from "@/lib/shared/types";
+import { useI18n } from "./I18nProvider";
 import { useToast } from "./ToastProvider";
 
 interface CardEditorModalProps {
@@ -31,6 +32,7 @@ function toForm(creation: CreationView): UpdateCreationRequest {
 }
 
 export function CardEditorModal({ creation, onClose, onSaved }: CardEditorModalProps) {
+  const { t } = useI18n();
   const { toast } = useToast();
   const closeRef = useRef<HTMLButtonElement>(null);
   const [form, setForm] = useState<UpdateCreationRequest>(() => toForm(creation));
@@ -66,7 +68,7 @@ export function CardEditorModal({ creation, onClose, onSaved }: CardEditorModalP
     if (pending) return;
     const parsed = updateCreationSchema.safeParse(form);
     if (!parsed.success) {
-      setError(firstIssueMessage(parsed.error));
+      setError(t(firstIssueMessage(parsed.error)));
       return;
     }
     setPending(true);
@@ -86,18 +88,18 @@ export function CardEditorModal({ creation, onClose, onSaved }: CardEditorModalP
         error?: string;
       };
       if (!response.ok || !payload.creation) {
-        throw new Error(payload.error || "No se pudo guardar la carta editada.");
+        throw new Error(t(payload.error || "No se pudo guardar la carta editada."));
       }
       onSaved(payload.creation);
       toast({
-        title: "Carta actualizada",
-        description: "Los cambios ya se ven en la carta y en las descargas.",
+        title: t("Carta actualizada"),
+        description: t("Los cambios ya se ven en la carta y en las descargas."),
         variant: "success",
       });
     } catch (reason) {
-      const message = reason instanceof Error ? reason.message : "Inténtalo de nuevo.";
+      const message = reason instanceof Error ? reason.message : t("Inténtalo de nuevo.");
       setError(message);
-      toast({ title: "No se pudo guardar", description: message, variant: "error" });
+      toast({ title: t("No se pudo guardar"), description: message, variant: "error" });
     } finally {
       setPending(false);
     }
@@ -108,31 +110,31 @@ export function CardEditorModal({ creation, onClose, onSaved }: CardEditorModalP
       className="fixed inset-0 z-[120] flex items-center justify-center p-3 sm:p-6"
       role="dialog"
       aria-modal="true"
-      aria-label={`Editar carta de ${creation.name}`}
+      aria-label={t("Editar carta de {name}", { name: creation.name })}
       data-testid="card-editor"
     >
       <button
         type="button"
-        aria-label="Cerrar editor"
+        aria-label={t("Cerrar editor")}
         onClick={onClose}
         className="absolute inset-0 cursor-default bg-[#03060f]/88 backdrop-blur-md"
       />
       <div className="animate-fade-up glass relative z-10 max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-3xl p-5 shadow-2xl shadow-black/60 sm:p-7">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <p className="eyebrow">Editor de carta</p>
+            <p className="eyebrow">{t("Editor de carta")}</p>
             <h2 className="mt-1.5 font-display text-2xl font-extrabold tracking-tight text-white">
-              Ajusta tu criatura
+              {t("Ajusta tu criatura")}
             </h2>
             <p className="mt-1 text-xs leading-relaxed text-slate-400">
-              Cambia nombre, PS, habilidad, ataques y flavor. La ilustración y el tipo se mantienen.
+              {t("Cambia nombre, PS, habilidad, ataques y flavor. La ilustración y el tipo se mantienen.")}
             </p>
           </div>
           <button
             ref={closeRef}
             type="button"
             onClick={onClose}
-            aria-label="Cerrar"
+            aria-label={t("Cerrar")}
             className="rounded-xl border border-white/10 bg-white/5 p-2 text-slate-300 transition hover:bg-white/10 hover:text-white"
           >
             <X size={18} aria-hidden />
@@ -143,7 +145,7 @@ export function CardEditorModal({ creation, onClose, onSaved }: CardEditorModalP
           <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_120px]">
             <div>
               <label htmlFor="editor-name" className="mb-1.5 block text-xs font-semibold text-slate-200">
-                Nombre
+                {t("Nombre")}
               </label>
               <input
                 id="editor-name"
@@ -155,7 +157,7 @@ export function CardEditorModal({ creation, onClose, onSaved }: CardEditorModalP
             </div>
             <div>
               <label htmlFor="editor-hp" className="mb-1.5 block text-xs font-semibold text-slate-200">
-                PS
+                {t("PS")}
               </label>
               <input
                 id="editor-hp"
@@ -175,7 +177,7 @@ export function CardEditorModal({ creation, onClose, onSaved }: CardEditorModalP
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label htmlFor="editor-category" className="mb-1.5 block text-xs font-semibold text-slate-200">
-                Categoría
+                {t("Categoría")}
               </label>
               <input
                 id="editor-category"
@@ -187,7 +189,7 @@ export function CardEditorModal({ creation, onClose, onSaved }: CardEditorModalP
             </div>
             <div>
               <label htmlFor="editor-ability-name" className="mb-1.5 block text-xs font-semibold text-slate-200">
-                Habilidad
+                {t("Habilidad")}
               </label>
               <input
                 id="editor-ability-name"
@@ -201,7 +203,7 @@ export function CardEditorModal({ creation, onClose, onSaved }: CardEditorModalP
 
           <div>
             <label htmlFor="editor-ability-desc" className="mb-1.5 block text-xs font-semibold text-slate-200">
-              Descripción de la habilidad
+              {t("Descripción de la habilidad")}
             </label>
             <textarea
               id="editor-ability-desc"
@@ -218,7 +220,7 @@ export function CardEditorModal({ creation, onClose, onSaved }: CardEditorModalP
           {([0, 1] as const).map((index) => (
             <fieldset key={index} className="rounded-2xl border border-white/[0.07] bg-white/[0.02] p-3.5">
               <legend className="px-1 text-xs font-semibold text-fuchsia-200">
-                Ataque {index + 1}
+                {t("Ataque {number}", { number: index + 1 })}
               </legend>
               <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_92px_104px]">
                 <div>
@@ -226,7 +228,7 @@ export function CardEditorModal({ creation, onClose, onSaved }: CardEditorModalP
                     htmlFor={`editor-move-${index}-name`}
                     className="mb-1.5 block text-[11px] font-medium text-slate-300"
                   >
-                    Nombre
+                    {t("Nombre")}
                   </label>
                   <input
                     id={`editor-move-${index}-name`}
@@ -241,7 +243,7 @@ export function CardEditorModal({ creation, onClose, onSaved }: CardEditorModalP
                     htmlFor={`editor-move-${index}-cost`}
                     className="mb-1.5 block text-[11px] font-medium text-slate-300"
                   >
-                    Coste
+                    {t("Coste")}
                   </label>
                   <input
                     id={`editor-move-${index}-cost`}
@@ -260,7 +262,7 @@ export function CardEditorModal({ creation, onClose, onSaved }: CardEditorModalP
                     htmlFor={`editor-move-${index}-damage`}
                     className="mb-1.5 block text-[11px] font-medium text-slate-300"
                   >
-                    Daño
+                    {t("Daño")}
                   </label>
                   <input
                     id={`editor-move-${index}-damage`}
@@ -281,7 +283,7 @@ export function CardEditorModal({ creation, onClose, onSaved }: CardEditorModalP
                   htmlFor={`editor-move-${index}-desc`}
                   className="mb-1.5 block text-[11px] font-medium text-slate-300"
                 >
-                  Descripción
+                  {t("Descripción")}
                 </label>
                 <textarea
                   id={`editor-move-${index}-desc`}
@@ -297,7 +299,7 @@ export function CardEditorModal({ creation, onClose, onSaved }: CardEditorModalP
 
           <div>
             <label htmlFor="editor-flavor" className="mb-1.5 block text-xs font-semibold text-slate-200">
-              Texto de sabor (flavor)
+              {t("Texto de sabor (flavor)")}
             </label>
             <textarea
               id="editor-flavor"
@@ -311,7 +313,7 @@ export function CardEditorModal({ creation, onClose, onSaved }: CardEditorModalP
 
           <div>
             <label htmlFor="editor-description" className="mb-1.5 block text-xs font-semibold text-slate-200">
-              Descripción de la criatura
+              {t("Descripción de la criatura")}
             </label>
             <textarea
               id="editor-description"
@@ -325,7 +327,7 @@ export function CardEditorModal({ creation, onClose, onSaved }: CardEditorModalP
 
           {error ? (
             <p role="alert" className="rounded-xl border border-rose-400/30 bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-100">
-              {error}
+              {t(error)}
             </p>
           ) : null}
 
@@ -340,7 +342,7 @@ export function CardEditorModal({ creation, onClose, onSaved }: CardEditorModalP
               className="btn-ghost px-3.5"
             >
               <RotateCcw size={15} aria-hidden />
-              Restaurar
+              {t("Restaurar")}
             </button>
             <button
               type="button"
@@ -349,7 +351,7 @@ export function CardEditorModal({ creation, onClose, onSaved }: CardEditorModalP
               className="btn-ghost px-3.5"
               data-testid="editor-cancel"
             >
-              Cancelar
+              {t("Cancelar")}
             </button>
             <button
               type="submit"
@@ -362,7 +364,7 @@ export function CardEditorModal({ creation, onClose, onSaved }: CardEditorModalP
               ) : (
                 <Save size={16} aria-hidden />
               )}
-              {pending ? "Guardando…" : "Guardar cambios"}
+              {pending ? t("Guardando…") : t("Guardar cambios")}
             </button>
           </div>
         </form>

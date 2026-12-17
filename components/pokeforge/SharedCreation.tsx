@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Sparkles } from "lucide-react";
 import { CardEditorModal } from "./CardEditorModal";
+import { useI18n } from "./I18nProvider";
 import { CreationActions } from "./CreationActions";
 import { SiteFooter } from "./SiteFooter";
 import { SiteHeader } from "./SiteHeader";
@@ -13,6 +14,7 @@ import { FRAME_META, STYLE_META, TYPE_THEMES } from "@/lib/shared/pokemon";
 import type { CreationView } from "@/lib/shared/types";
 
 export function SharedCreation({ initial }: { initial: CreationView }) {
+  const { t } = useI18n();
   const [creation, setCreation] = useState(initial);
   const [editing, setEditing] = useState(false);
   const theme = TYPE_THEMES[creation.type];
@@ -31,7 +33,7 @@ export function SharedCreation({ initial }: { initial: CreationView }) {
           className="inline-flex items-center gap-2 text-sm text-slate-300 transition hover:text-white"
         >
           <ArrowLeft size={15} aria-hidden />
-          Volver al estudio
+          {t("Volver al estudio")}
         </Link>
 
         <div className="mt-6 grid items-start gap-10 lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)]">
@@ -47,24 +49,30 @@ export function SharedCreation({ initial }: { initial: CreationView }) {
           <div className="min-w-0">
             <p className="eyebrow">
               <Sparkles size={13} aria-hidden />
-              Carta compartida
+              {t("Carta compartida")}
             </p>
             <h1 className="mt-3 font-display text-4xl font-extrabold tracking-tight text-white sm:text-5xl">
               {creation.name}
             </h1>
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <TypePill type={creation.type} />
-              <span className="chip">{STYLE_META[creation.style].label}</span>
-              <span className="chip">{frame.label}</span>
+              <span className="chip">{t(STYLE_META[creation.style].label)}</span>
+              <span className="chip">{t(frame.label)}</span>
               <span className="chip">{creation.creature.rarity.label}</span>
               {creation.set ? (
                 <span className="chip">
-                  Set {creation.set.name} · {String(creation.set.index + 1).padStart(3, "0")}/
-                  {String(creation.set.size).padStart(3, "0")}
+                  {t("Set {name} · {index}/{size}", {
+                    name: creation.set.name,
+                    index: String(creation.set.index + 1).padStart(3, "0"),
+                    size: String(creation.set.size).padStart(3, "0"),
+                  })}
                 </span>
               ) : null}
               {creation.reference ? (
-                <span className="chip border-emerald-300/30 text-emerald-100">Foto de referencia</span>
+                <span className="chip border-emerald-300/30 text-emerald-100">{t("Foto de referencia")}</span>
+              ) : null}
+              {creation.source === "pack" ? (
+                <span className="chip border-sky-300/30 text-sky-100" data-testid="pack-chip">{t("Sobre diario")}</span>
               ) : null}
             </div>
             <p className="mt-4 max-w-xl text-base leading-relaxed text-slate-300">
@@ -79,27 +87,30 @@ export function SharedCreation({ initial }: { initial: CreationView }) {
               />
               <p className="text-[11px] leading-relaxed text-slate-500">
                 {creation.provider === "demo"
-                  ? "Modo demo · ilustración vectorial procedural (sin API key de IA)."
-                  : `Ilustración generada con ${creation.provider === "flux2" ? "FLUX.2" : "Nano Banana"} (${creation.model}) en ${(creation.latencyMs / 1000).toFixed(1)} s.`}
+                  ? t("Modo demo · ilustración vectorial procedural (sin API key de IA).")
+                  : t("Ilustración generada con {brand} ({model}) en {seconds} s.", {
+                      brand: creation.provider === "flux2" ? "FLUX.2" : "Nano Banana",
+                      model: creation.model,
+                      seconds: (creation.latencyMs / 1000).toFixed(1),
+                    })}
               </p>
               {creation.liked ? (
                 <p className="text-xs text-rose-200">
-                  Guardada en tu colección: la encontrarás en la sección «Colección» de la portada.
+                  {t("Guardada en tu colección: la encontrarás en la sección «Colección» de la portada.")}
                 </p>
               ) : null}
             </div>
 
             <div className="glass mt-8 rounded-3xl p-5 sm:p-6">
               <h2 className="font-display text-xl font-bold text-white">
-                ¿Te gusta esta criatura? Forja la tuya
+                {t("¿Te gusta esta criatura? Forja la tuya")}
               </h2>
               <p className="mt-1.5 text-sm leading-relaxed text-slate-400">
-                Describe una idea imposible, elige tipo y acabado, y consigue tu propia carta TCG
-                con holo interactivo en segundos.
+                {t("Describe una idea imposible, elige tipo y acabado, y consigue tu propia carta TCG con holo interactivo en segundos.")}
               </p>
               <Link href="/#estudio" className="btn-primary mt-4">
                 <Sparkles size={16} aria-hidden />
-                Crear mi criatura
+                {t("Crear mi criatura")}
               </Link>
             </div>
           </div>

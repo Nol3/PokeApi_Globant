@@ -222,3 +222,14 @@ Tras la auditoría competitiva se implementaron y verificaron en local:
 - **Sets de 4 cartas** (`lib/sets.ts`, `POST /api/sets/generate`, `/s/[setId]`): tipos según el tema, mismo estilo y acabado, numeración `001–004`, página pública con OG y export ZIP (cartas 1260×1760, ilustraciones, `set.json`, `LEEME.txt`) sin dependencias externas (`lib/zip.ts`).
 - **Paquete de impresión 300 DPI** (`lib/print-export.ts`, `lib/png-dpi.ts`, `lib/pdf-lite.ts`): PNG con sangrado 825×1125, recorte 750×1050, hoja A4 con marcas de corte, dorso y guía; chunk `pHYs` a 300 DPI verificado.
 - **Calidad:** 73 tests unitarios en 12 archivos, `tsc` 0, ESLint 0, build con 19 rutas y E2E real en navegador (foto → generación → edición → variaciones → ZIP de impresión → set de 4 → ZIP del set → página del set → permisos 403 sin token → móvil sin overflow).
+
+
+---
+
+## Segunda iteración — i18n, sobre diario, misiones, perfil, remix y dorso (17 dic 2026)
+
+- **i18n ES/EN** (`lib/i18n/dictionary.ts`, `lib/i18n/server.ts`, `components/pokeforge/I18nProvider.tsx`): cookie `pf_lang`, diccionario EN indexado por texto fuente (≈420 claves con respaldo a español), conmutador en cabecera, `<html lang>`, metadatos, Open Graph, Twitter y JSON-LD localizados; «Sorpréndeme» con ideas en inglés.
+- **Sobre diario y misiones** (`lib/pack.ts`, `lib/missions.ts`, `app/api/pack/route.ts`, `app/api/missions/route.ts`, `components/pokeforge/DailySection.tsx`): odds públicas 55/25/15/5 verificadas sobre 10 000 resultados; un sobre por día UTC por actor; actor invitado con cookie httpOnly `pf_actor` y `ownerId` `guest:<uuid>`; misiones de tipos, acabados, forjador, sobre, set completo y foto de referencia; `POST /api/generate` y `/api/sets/generate` guardan `source` y `ownerName`.
+- **Perfil público, remix y dorso** (`app/u/[ownerId]`, `app/remix/[id]`, `app/dorso`, `components/pokeforge/{ProfileView,CardBackView}.tsx`): perfil con OG y estadísticas; remix que precarga el estudio desde ejemplos o creaciones reales; dorso reutilizable (`renderCardBackCanvas`) descargable en PNG 300 DPI (750×1050, `pHYs` verificado con Pillow, versión ES/EN distinta).
+- **Almacén:** nuevas columnas `source` y `owner_name` con migración idempotente en PostgreSQL y valores por defecto en el almacén de ficheros.
+- **Calidad:** 86 tests en 15 archivos, 23 rutas de producción, `tsc` 0, ESLint 0; E2E real: cambio ES→EN→ES, odds y apertura idempotente del sobre, misiones 1/6→3/6, edición con token de invitado (200), perfil `/u/123456` con canonical y OG, 404 en perfiles de invitado, remix de ejemplo y real, descarga de dorso 300 DPI en ambos idiomas, set de 4 y móvil sin overflow, sin errores de consola.

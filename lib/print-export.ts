@@ -4,6 +4,7 @@ import { buildPrintSheetPdf } from "./pdf-lite";
 import { setPngDpi } from "./png-dpi";
 import { zipBlob, type ZipEntry } from "./zip";
 import type { CreationView } from "./shared/types";
+import type { Locale } from "./i18n/dictionary";
 
 const TRIM_W = 750; // 63 mm @ 300 dpi (aprox.)
 const TRIM_H = 1050; // 88 mm @ 300 dpi (aprox.)
@@ -62,7 +63,12 @@ async function canvasBytes(canvas: HTMLCanvasElement, mime: string, quality?: nu
   return new Uint8Array(await blob.arrayBuffer());
 }
 
-function drawCardBack(width: number, height: number): HTMLCanvasElement {
+/** Dibuja el dorso oficial (750×1050 por defecto) en un canvas listo para PNG o impresión. */
+export function renderCardBackCanvas(
+  width: number,
+  height: number,
+  locale: Locale = "es",
+): HTMLCanvasElement {
   const { canvas, ctx } = makeCanvas(width, height);
   const gradient = ctx.createLinearGradient(0, 0, width, height);
   gradient.addColorStop(0, "#0a1024");
@@ -154,10 +160,14 @@ function drawCardBack(width: number, height: number): HTMLCanvasElement {
   ctx.fillText("PokéForge", cx, height * 0.63);
   ctx.fillStyle = "#fcd34d";
   ctx.font = `600 26px ${displayFont}`;
-  ctx.fillText("CARTA COLECCIONABLE", cx, height * 0.705);
+  ctx.fillText(locale === "en" ? "COLLECTIBLE CARD" : "CARTA COLECCIONABLE", cx, height * 0.705);
   ctx.fillStyle = "rgba(226,232,240,0.85)";
   ctx.font = `500 26px ${displayFont}`;
-  ctx.fillText("Forja criaturas imposibles", cx, height * 0.78);
+  ctx.fillText(
+    locale === "en" ? "Forge impossible creatures" : "Forja criaturas imposibles",
+    cx,
+    height * 0.78,
+  );
 
   return canvas;
 }
@@ -174,7 +184,10 @@ export interface PrintPackage {
  * PNG con sangrado y 300 DPI, PNG de recorte, hoja A4 con marcas de corte,
  * dorso a 300 DPI y LEEME.txt con instrucciones. Todo dentro de un ZIP.
  */
-export async function buildPrintPackage(creation: CreationView): Promise<PrintPackage> {
+export async function buildPrintPackage(
+  creation: CreationView,
+  locale: Locale = "es",
+): Promise<PrintPackage> {
   await document.fonts?.ready;
   const slug = slugify(creation.name) || "criatura";
   const cardBlob = await renderCreationCardPng(creation, { scale: 2.5 });
@@ -201,7 +214,7 @@ export async function buildPrintPackage(creation: CreationView): Promise<PrintPa
   const pdf = buildPrintSheetPdf({ jpeg, pxWidth: TRIM_W, pxHeight: TRIM_H });
 
   // 4) Dorso y instrucciones.
-  const backPng = setPngDpi(await canvasBytes(drawCardBack(TRIM_W, TRIM_H), "image/png"), PRINT_DPI);
+  const backPng = setPngDpi(await canvasBytes(renderCardBackCanvas(TRIM_W, TRIM_H, locale), "image/png"), PRINT_DPI);
   const readme = [
     `Paquete de impresión — ${creation.name} (PokéForge AI)`,
     "",

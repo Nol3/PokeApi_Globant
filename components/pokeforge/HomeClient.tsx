@@ -1,18 +1,20 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Layers, Loader2, Sparkles } from "lucide-react";
+import { Layers, Loader2, RefreshCw, Sparkles } from "lucide-react";
 import { CardEditorModal } from "./CardEditorModal";
 import { CardModal } from "./CardModal";
 import { CardSkeleton, SKELETON_STEPS } from "./CardSkeleton";
 import { CollectionSection } from "./CollectionSection";
 import { CreationActions } from "./CreationActions";
 import { CreationForm, type CreationFormPrefill } from "./CreationForm";
+import { DailySection } from "./DailySection";
 import { ExploreSection } from "./ExploreSection";
 import { SetStudio } from "./SetStudio";
 import { SiteFooter } from "./SiteFooter";
 import { SiteHeader } from "./SiteHeader";
 import { TcgCard } from "./TcgCard";
+import { useI18n } from "./I18nProvider";
 import { useToast } from "./ToastProvider";
 import { rememberEditToken } from "@/lib/edit-tokens";
 import { EXAMPLE_CREATIONS } from "@/lib/examples";
@@ -20,14 +22,12 @@ import { FRAME_META, TYPE_THEMES, type CardFrame, type PokemonType } from "@/lib
 import type { CreationView } from "@/lib/shared/types";
 import type { GenerateRequest } from "@/lib/validation";
 
-function providerLabel(creation: CreationView): string {
-  if (creation.provider === "demo") return "Modo demo · ilustración vectorial procedural";
-  const brand = creation.provider === "flux2" ? "FLUX.2" : "Nano Banana";
-  const seconds = creation.latencyMs > 0 ? ` · ${(creation.latencyMs / 1000).toFixed(1)} s` : "";
-  return `${brand} · ${creation.model}${seconds}`;
+export interface HomeInitialPrefill extends CreationFormPrefill {
+  remixOf?: string;
 }
 
-export default function HomeClient() {
+export default function HomeClient({ initialPrefill }: { initialPrefill?: HomeInitialPrefill }) {
+  const { t } = useI18n();
   const { toast } = useToast();
   const [creation, setCreation] = useState<CreationView>(EXAMPLE_CREATIONS[0]);
   const [isGenerating, setIsGenerating] = useState(false);
@@ -38,8 +38,16 @@ export default function HomeClient() {
   const [version, setVersion] = useState(0);
   const [selected, setSelected] = useState<CreationView | null>(null);
   const [editing, setEditing] = useState<CreationView | null>(null);
-  const [prefill, setPrefill] = useState<CreationFormPrefill | null>(null);
+  const [prefill, setPrefill] = useState<CreationFormPrefill | null>(initialPrefill ?? null);
   const [stepIndex, setStepIndex] = useState(0);
+
+  useEffect(() => {
+    if (!initialPrefill) return;
+    const timer = window.setTimeout(() => {
+      document.getElementById("estudio-form")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 120);
+    return () => window.clearTimeout(timer);
+  }, [initialPrefill]);
 
   useEffect(() => {
     if (!isGenerating) return;
@@ -71,20 +79,24 @@ export default function HomeClient() {
         error?: string;
       };
       if (!response.ok || !payload.creation) {
-        throw new Error(payload.error || "No se pudo forjar la criatura. Inténtalo de nuevo.");
+        throw new Error(
+          t(payload.error || "No se pudo forjar la criatura. Inténtalo de nuevo."),
+        );
       }
       if (payload.editToken) rememberEditToken(payload.creation.id, payload.editToken);
       setCreation(payload.creation);
       setVersion((value) => value + 1);
       toast({
-        title: "¡Criatura forjada!",
-        description: `${payload.creation.name} ya tiene su carta. Pulsa el corazón para guardarla en tu colección.`,
+        title: t("¡Criatura forjada!"),
+        description: t("{name} ya tiene su carta. Pulsa el corazón para guardarla en tu colección.", {
+          name: payload.creation.name,
+        }),
         variant: "success",
       });
     } catch (error) {
       toast({
-        title: "No se pudo forjar la criatura",
-        description: error instanceof Error ? error.message : "Inténtalo de nuevo en unos segundos.",
+        title: t("No se pudo forjar la criatura"),
+        description: error instanceof Error ? error.message : t("Inténtalo de nuevo en unos segundos."),
         variant: "error",
       });
     } finally {
@@ -131,6 +143,12 @@ export default function HomeClient() {
 
   const stageTheme = TYPE_THEMES[isGenerating ? draft.type : creation.type];
   const promptDetailsId = `prompt-${creation.id}`;
+  const providerLabel = (item: CreationView) => {
+    if (item.provider === "demo") return t("Modo demo · ilustración vectorial procedural");
+    const brand = item.provider === "flux2" ? "FLUX.2" : "Nano Banana";
+    const seconds = item.latencyMs > 0 ? ` · ${(item.latencyMs / 1000).toFixed(1)} s` : "";
+    return `${brand} · ${item.model}${seconds}`;
+  };
 
   return (
     <div className="site-bg relative min-h-screen">
@@ -143,23 +161,22 @@ export default function HomeClient() {
           <div className="mx-auto max-w-3xl text-center">
             <span className="chip border-fuchsia-300/20 text-fuchsia-100">
               <Sparkles size={12} className="text-amber-300" aria-hidden />
-              Creador de criaturas · Cartas TCG generativas
+              {t("Creador de criaturas · Cartas TCG generativas")}
             </span>
             <h1 className="mt-4 font-display text-4xl font-extrabold leading-[1.04] tracking-tight text-white sm:text-5xl lg:text-[56px]">
-              Forja criaturas que <span className="text-rainbow">aún no existen</span>.
+              {t("Forja criaturas que")} <span className="text-rainbow">{t("aún no existen")}</span>.
             </h1>
             <p className="mx-auto mt-3 max-w-2xl text-base leading-relaxed text-slate-300 sm:text-lg">
-              Describe tu criatura, elige su tipo y acabado, y PokéForge la ilustra con IA, le
-              asigna PS, habilidad y ataques, y la convierte en una carta TCG coleccionable con
-              holo interactivo.
+              {t("Describe tu criatura, elige su tipo y acabado, y PokéForge la ilustra con IA, le asigna PS, habilidad y ataques, y la convierte en una carta TCG coleccionable con holo interactivo.")}
             </p>
             <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
               {[
-                "FLUX.2 · Nano Banana",
-                "Foto → criatura",
-                "18 tipos · 4 acabados",
-                "Sets de 4 · impresión 300 DPI",
-                "Colección con GitHub",
+                t("FLUX.2 · Nano Banana"),
+                t("Foto → criatura"),
+                t("18 tipos · 4 acabados"),
+                t("Sets de 4 · impresión 300 DPI"),
+                t("Sobre diario y misiones"),
+                t("Colección con GitHub"),
               ].map((label) => (
                 <span key={label} className="chip">
                   {label}
@@ -175,16 +192,23 @@ export default function HomeClient() {
                 <div>
                   <p className="eyebrow">
                     <span className="h-1.5 w-1.5 rounded-full bg-amber-300" aria-hidden />
-                    Estudio de creación
+                    {t("Estudio de creación")}
                   </p>
                   <h2 className="mt-1.5 font-display text-xl font-bold text-white">
-                    Diseña tu criatura
+                    {t("Diseña tu criatura")}
                   </h2>
                 </div>
-                <span className="chip hidden flex-shrink-0 sm:inline-flex">
-                  <Sparkles size={12} aria-hidden className="text-amber-300" />
-                  10 ideas
-                </span>
+                {initialPrefill?.remixOf ? (
+                  <span className="chip flex-shrink-0 border-fuchsia-300/25 text-fuchsia-100" data-testid="remix-chip">
+                    <RefreshCw size={11} aria-hidden />
+                    {t("Remix de {name}", { name: initialPrefill.remixOf })}
+                  </span>
+                ) : (
+                  <span className="chip hidden flex-shrink-0 sm:inline-flex">
+                    <Sparkles size={12} aria-hidden className="text-amber-300" />
+                    {t("10 ideas")}
+                  </span>
+                )}
               </div>
               <CreationForm
                 key={prefill?.token ?? "creation-form"}
@@ -206,17 +230,19 @@ export default function HomeClient() {
                 <div className="flex items-center justify-between gap-3">
                   <p className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-slate-400">
                     <Layers size={13} aria-hidden />
-                    Vista previa
+                    {t("Vista previa")}
                   </p>
                   {isGenerating ? (
                     <span className="chip border-fuchsia-300/25 text-fuchsia-100">
                       <Loader2 size={12} className="animate-spin" aria-hidden />
-                      Generando
+                      {t("Generando")}
                     </span>
                   ) : creation.isExample ? (
-                    <span className="chip border-amber-300/25 text-amber-100">Ejemplo</span>
+                    <span className="chip border-amber-300/25 text-amber-100">{t("Ejemplo")}</span>
                   ) : (
-                    <span className="chip border-emerald-300/25 text-emerald-100">Tu criatura</span>
+                    <span className="chip border-emerald-300/25 text-emerald-100">
+                      {t("Tu criatura")}
+                    </span>
                   )}
                 </div>
 
@@ -240,13 +266,12 @@ export default function HomeClient() {
                     {creation.isExample ? (
                       <div className="space-y-2 text-center">
                         <p className="text-xs leading-relaxed text-slate-400">
-                          Carta de ejemplo. Describe tu criatura y pulsa{" "}
-                          <span className="font-semibold text-slate-200">Forjar criatura</span> para
-                          crear la tuya.
+                          {t("Carta de ejemplo. Describe tu criatura y pulsa")}{" "}
+                          <span className="font-semibold text-slate-200">{t("Forjar criatura")}</span>{" "}
+                          {t("para crear la tuya.")}
                         </p>
                         <p className="text-[11px] text-slate-500">
-                          También puedes descargar este ejemplo para probar el export en alta
-                          resolución.
+                          {t("También puedes descargar este ejemplo para probar el export en alta resolución.")}
                         </p>
                         <div className="flex justify-center pt-1">
                           <CreationActions
@@ -281,16 +306,17 @@ export default function HomeClient() {
                             {providerLabel(creation)}
                           </span>
                           <span>
-                            {FRAME_META[creation.frame].label} · {creation.creature.setCode}
+                            {t(FRAME_META[creation.frame].label)} · {creation.creature.setCode}
                           </span>
                         </div>
 
                         {creation.provider === "demo" ? (
                           <p className="rounded-xl border border-amber-400/20 bg-amber-400/[0.06] px-3 py-2 text-[11px] leading-relaxed text-amber-100/80">
-                            Modo demo activo: la ilustración es vectorial procedural. Añade{" "}
-                            <code className="rounded bg-black/30 px-1">BFL_API_KEY</code> o{" "}
-                            <code className="rounded bg-black/30 px-1">GEMINI_API_KEY</code> en el
-                            servidor para generar con FLUX.2 o Nano Banana.
+                            {t("Modo demo activo: la ilustración es vectorial procedural. Añade")}{" "}
+                            <code className="rounded bg-black/30 px-1">BFL_API_KEY</code>{" "}
+                            {t("o")}{" "}
+                            <code className="rounded bg-black/30 px-1">GEMINI_API_KEY</code>{" "}
+                            {t("en el servidor para generar con FLUX.2 o Nano Banana.")}
                           </p>
                         ) : null}
 
@@ -299,7 +325,7 @@ export default function HomeClient() {
                             aria-controls={promptDetailsId}
                             className="cursor-pointer list-none select-none font-medium text-slate-300 transition hover:text-white"
                           >
-                            Ver prompt enriquecido que recibió el modelo
+                            {t("Ver prompt enriquecido que recibió el modelo")}
                           </summary>
                           <p
                             id={promptDetailsId}
@@ -319,6 +345,11 @@ export default function HomeClient() {
 
         <CollectionSection version={version} onOpen={setSelected} />
         <SetStudio onOpen={setSelected} onCreated={() => setVersion((value) => value + 1)} />
+        <DailySection
+          version={version}
+          onOpen={setSelected}
+          onOpened={() => setVersion((value) => value + 1)}
+        />
         <ExploreSection version={version} onOpen={setSelected} />
       </main>
 

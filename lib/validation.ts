@@ -66,6 +66,11 @@ export const generateRequestSchema = z
 export type GenerateRequestInput = z.input<typeof generateRequestSchema>;
 export type GenerateRequest = z.output<typeof generateRequestSchema>;
 
+export const profileIdSchema = z
+  .string()
+  .trim()
+  .regex(/^[A-Za-z0-9_-]{2,64}$/, "Identificador de perfil no válido.");
+
 export const creationIdSchema = z
   .string()
   .regex(/^[a-z0-9-]{6,64}$/i, "Identificador no válido.");

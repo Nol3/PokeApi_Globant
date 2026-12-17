@@ -17,6 +17,7 @@ import {
 } from "@/lib/shared/pokemon";
 import { pickRandomInspiration } from "@/lib/inspirations";
 import { prepareReferenceImage } from "@/lib/image-reference";
+import { useI18n } from "./I18nProvider";
 import { TypeIcon } from "./icons";
 
 type FieldErrors = Partial<
@@ -56,6 +57,7 @@ export function CreationForm({
   initialValues,
   onDraftChange,
 }: CreationFormProps) {
+  const { locale, t } = useI18n();
   const [values, setValues] = useState<GenerateRequest>(initialValues ?? DEFAULT_VALUES);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [referencePreview, setReferencePreview] = useState<{
@@ -69,7 +71,7 @@ export function CreationForm({
           dataUrl: initialValues.reference.dataUrl,
           palette: initialValues.reference.palette ?? [],
           typeHint: initialValues.reference.typeHint ?? initialValues.type,
-          fileName: "Foto de referencia",
+          fileName: t("Foto de referencia"),
         }
       : null,
   );
@@ -83,7 +85,7 @@ export function CreationForm({
   }, [values.type, values.frame, onDraftChange]);
 
   const randomize = () => {
-    setValues(pickRandomInspiration(values.name));
+    setValues(pickRandomInspiration(values.name, locale));
     setReferencePreview(null);
     setReferenceError(null);
     setTypeTouched(false);
@@ -109,12 +111,12 @@ export function CreationForm({
         dataUrl: prepared.dataUrl,
         palette: prepared.palette,
         typeHint: prepared.typeHint,
-        fileName: file.name || "Foto de referencia",
+        fileName: file.name || t("Foto de referencia"),
       });
       setErrors((prev) => ({ ...prev, reference: undefined, description: undefined }));
     } catch (error) {
       setReferenceError(
-        error instanceof Error ? error.message : "No se pudo procesar la foto. Prueba con otra.",
+        error instanceof Error ? t(error.message) : t("No se pudo procesar la foto. Prueba con otra."),
       );
     } finally {
       setReferenceBusy(false);
@@ -154,9 +156,9 @@ export function CreationForm({
       <div>
         <div className="mb-2 flex items-center justify-between gap-2">
           <label htmlFor="creature-description" className="text-sm font-semibold text-slate-100">
-            Descripción de tu criatura
+            {t("Descripción de tu criatura")}
             {referencePreview ? (
-              <span className="ml-1.5 text-[11px] font-normal text-slate-400">(opcional con foto)</span>
+              <span className="ml-1.5 text-[11px] font-normal text-slate-400">{t("(opcional con foto)")}</span>
             ) : null}
           </label>
           <button
@@ -166,7 +168,7 @@ export function CreationForm({
             className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[11px] font-medium text-fuchsia-200 transition hover:border-fuchsia-300/40 hover:bg-fuchsia-400/10 disabled:opacity-50"
           >
             <Dices size={13} aria-hidden />
-            Sorpréndeme
+            {t("Sorpréndeme")}
           </button>
         </div>
         <textarea
@@ -181,8 +183,8 @@ export function CreationForm({
           maxLength={400}
           placeholder={
             referencePreview
-              ? "Opcional: añade rasgos que quieras conservar (pelaje, alas, carácter…)"
-              : "Ej.: un zorro de ascuas con cola de llama que salta entre rocas volcánicas…"
+              ? t("Opcional: añade rasgos que quieras conservar (pelaje, alas, carácter…)")
+              : t("Ej.: un zorro de ascuas con cola de llama que salta entre rocas volcánicas…")
           }
           className={cn("field resize-none leading-relaxed", errors.description && "field-error")}
           aria-invalid={Boolean(errors.description)}
@@ -191,8 +193,8 @@ export function CreationForm({
         <div className="mt-1.5 flex items-start justify-between gap-3 text-[11px]">
           <span id="description-hint" className="text-slate-400">
             {referencePreview
-              ? "Con foto basta una idea breve; si la dejas vacía, la criatura se inspira en su paleta."
-              : "Cuanto más visual sea la idea, mejor sale la ilustración."}
+              ? t("Con foto basta una idea breve; si la dejas vacía, la criatura se inspira en su paleta.")
+              : t("Cuanto más visual sea la idea, mejor sale la ilustración.")}
           </span>
           <span
             className={cn(
@@ -205,7 +207,7 @@ export function CreationForm({
         </div>
         {errors.description ? (
           <p id="description-error" className="mt-1.5 text-xs text-rose-300" role="alert">
-            {errors.description}
+            {t(errors.description)}
           </p>
         ) : null}
       </div>
@@ -214,9 +216,9 @@ export function CreationForm({
       <div>
         <div className="mb-2 flex items-center justify-between gap-2">
           <span className="text-sm font-semibold text-slate-100">
-            Foto de referencia <span className="text-[11px] font-normal text-slate-400">(opcional)</span>
+            {t("Foto de referencia")} <span className="text-[11px] font-normal text-slate-400">{t("(opcional)")}</span>
           </span>
-          <span className="text-[10px] uppercase tracking-wider text-slate-500">se procesa en tu navegador</span>
+          <span className="text-[10px] uppercase tracking-wider text-slate-500">{t("se procesa en tu navegador")}</span>
         </div>
         <input
           ref={fileInputRef}
@@ -232,7 +234,7 @@ export function CreationForm({
           <div className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-2.5">
             <img
               src={referencePreview.dataUrl}
-              alt="Vista previa de la foto de referencia"
+              alt={t("Vista previa de la foto de referencia")}
               className="h-16 w-16 flex-shrink-0 rounded-lg object-cover ring-1 ring-white/15"
             />
             <div className="min-w-0 flex-1">
@@ -247,12 +249,12 @@ export function CreationForm({
                 ))}
               </div>
               <p className="mt-1 text-[10.5px] leading-snug text-slate-400">
-                Tipo sugerido:{" "}
+                {t("Tipo sugerido:")}{" "}
                 <span className="font-semibold text-slate-200">
-                  {TYPE_THEMES[referencePreview.typeHint].label}
+                  {t(TYPE_THEMES[referencePreview.typeHint].label)}
                 </span>
                 {typeTouched && values.type !== referencePreview.typeHint
-                  ? " · mantienes el tipo que elegiste"
+                  ? ` · ${t("mantienes el tipo que elegiste")}`
                   : ""}
               </p>
             </div>
@@ -261,15 +263,15 @@ export function CreationForm({
                 htmlFor="creature-reference"
                 className="cursor-pointer rounded-lg border border-white/10 bg-white/[0.05] px-2 py-1 text-center text-[10.5px] font-medium text-slate-200 transition hover:bg-white/10"
               >
-                Cambiar
+                {t("Cambiar")}
               </label>
               <button
                 type="button"
                 onClick={removeReference}
-                aria-label="Quitar foto de referencia"
+                aria-label={t("Quitar foto de referencia")}
                 className="inline-flex items-center justify-center gap-1 rounded-lg border border-white/10 bg-white/[0.03] px-2 py-1 text-[10.5px] text-slate-300 transition hover:bg-rose-500/15 hover:text-rose-100"
               >
-                <X size={11} aria-hidden /> Quitar
+                <X size={11} aria-hidden /> {t("Quitar")}
               </button>
             </div>
           </div>
@@ -286,16 +288,15 @@ export function CreationForm({
             ) : (
               <ImagePlus size={16} aria-hidden />
             )}
-            {referenceBusy ? "Procesando foto…" : "Subir una foto: mascota, persona, dibujo…"}
+            {referenceBusy ? t("Procesando foto…") : t("Subir una foto: mascota, persona, dibujo…")}
           </label>
         )}
         <p id="reference-hint" className="mt-1.5 text-[11px] leading-relaxed text-slate-400">
-          La foto se reduce en tu navegador y no se guarda. Con Nano Banana se envía como referencia
-          visual; con FLUX.2 o el modo demo solo inspira la paleta de color.
+          {t("La foto se reduce en tu navegador y no se guarda. Con Nano Banana se envía como referencia visual; con FLUX.2 o el modo demo solo inspira la paleta de color.")}
         </p>
         {referenceError || errors.reference ? (
           <p className="mt-1 text-xs text-rose-300" role="alert">
-            {referenceError ?? errors.reference}
+            {t(referenceError ?? errors.reference ?? "")}
           </p>
         ) : null}
       </div>
@@ -303,7 +304,7 @@ export function CreationForm({
       {/* Nombre */}
       <div>
         <label htmlFor="creature-name" className="mb-2 block text-sm font-semibold text-slate-100">
-          Nombre
+          {t("Nombre")}
         </label>
         <input
           id="creature-name"
@@ -316,21 +317,21 @@ export function CreationForm({
           }}
           maxLength={32}
           autoComplete="off"
-          placeholder="Ej.: Pyrofel"
+          placeholder={t("Ej.: Pyrofel")}
           className={cn("field", errors.name && "field-error")}
           aria-invalid={Boolean(errors.name)}
           aria-describedby={errors.name ? "name-error" : undefined}
         />
         {errors.name ? (
           <p id="name-error" className="mt-1.5 text-xs text-rose-300" role="alert">
-            {errors.name}
+            {t(errors.name)}
           </p>
         ) : null}
       </div>
 
       {/* Tipo */}
       <fieldset>
-        <legend className="mb-2 text-sm font-semibold text-slate-100">Tipo elemental</legend>
+        <legend className="mb-2 text-sm font-semibold text-slate-100">{t("Tipo elemental")}</legend>
         <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-6">
           {POKEMON_TYPES.map((type) => {
             const theme = TYPE_THEMES[type];
@@ -369,7 +370,7 @@ export function CreationForm({
                 >
                   <TypeIcon type={type} width={14} height={14} />
                 </span>
-                <span className="w-full truncate text-center">{theme.label}</span>
+                <span className="w-full truncate text-center">{t(theme.label)}</span>
               </button>
             );
           })}
@@ -378,7 +379,7 @@ export function CreationForm({
 
       {/* Estilo */}
       <fieldset>
-        <legend className="mb-2 text-sm font-semibold text-slate-100">Personalidad y estilo</legend>
+        <legend className="mb-2 text-sm font-semibold text-slate-100">{t("Personalidad y estilo")}</legend>
         <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
           {CREATURE_STYLES.map((style) => {
             const meta = STYLE_META[style];
@@ -396,9 +397,9 @@ export function CreationForm({
                     : "border-white/[0.06] bg-white/[0.025] text-slate-300 hover:border-white/15 hover:bg-white/[0.05]",
                 )}
               >
-                <span className="block text-xs font-semibold leading-tight">{meta.label}</span>
+                <span className="block text-xs font-semibold leading-tight">{t(meta.label)}</span>
                 <span className="mt-0.5 hidden text-[10px] leading-tight text-slate-400 min-[420px]:block">
-                  {meta.tagline}
+                  {t(meta.tagline)}
                 </span>
               </button>
             );
@@ -408,7 +409,7 @@ export function CreationForm({
 
       {/* Acabado */}
       <fieldset>
-        <legend className="mb-2 text-sm font-semibold text-slate-100">Acabado de la carta</legend>
+        <legend className="mb-2 text-sm font-semibold text-slate-100">{t("Acabado de la carta")}</legend>
         <div className="grid gap-1.5 sm:grid-cols-2">
           {CARD_FRAMES.map((frame) => {
             const meta = FRAME_META[frame];
@@ -433,13 +434,13 @@ export function CreationForm({
                 />
                 <span className="min-w-0">
                   <span className="flex items-center gap-1 text-xs font-semibold leading-tight">
-                    {meta.label}
+                    {t(meta.label)}
                     <span className="text-[9px] text-amber-300" aria-hidden>
                       {"★".repeat(meta.stars)}
                     </span>
                   </span>
                   <span className="mt-0.5 block text-[10px] leading-tight text-slate-400">
-                    {meta.tagline}
+                    {t(meta.tagline)}
                   </span>
                 </span>
               </button>
@@ -448,7 +449,7 @@ export function CreationForm({
         </div>
         {errors.frame ? (
           <p className="mt-1.5 text-xs text-rose-300" role="alert">
-            {errors.frame}
+            {t(errors.frame)}
           </p>
         ) : null}
       </fieldset>
@@ -464,18 +465,17 @@ export function CreationForm({
           {isLoading ? (
             <>
               <Loader2 size={18} className="animate-spin" aria-hidden />
-              Forjando criatura…
+              {t("Forjando criatura…")}
             </>
           ) : (
             <>
               <Wand2 size={18} aria-hidden />
-              Forjar criatura
+              {t("Forjar criatura")}
             </>
           )}
         </button>
         <p className="text-center text-[11px] leading-relaxed text-slate-400">
-          Ilustración, stats y carta en segundos. El prompt viaja solo al servidor; tu foto,
-          solo si el proveedor puede usarla como referencia.
+          {t("Ilustración, stats y carta en segundos. El prompt viaja solo al servidor; tu foto, solo si el proveedor puede usarla como referencia.")}
         </p>
       </div>
     </form>

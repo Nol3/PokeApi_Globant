@@ -6,6 +6,7 @@ import { buildSetBriefs, setCodePrefix, SET_SIZE } from "@/lib/sets";
 import { getImageProvider, ImageProviderError } from "@/lib/server/image";
 import { getStore } from "@/lib/server/store";
 import { getViewer } from "@/lib/server/session";
+import { applyActorCookie, resolveActor } from "@/lib/server/actor";
 import { checkRateLimit, getClientIp } from "@/lib/server/rate-limit";
 import { errorResponse, jsonResponse, readJsonBody } from "@/lib/server/http";
 import { toCreationView } from "@/lib/server/view";
@@ -111,6 +112,7 @@ export async function POST(request: Request) {
     });
 
     const viewer = await getViewer();
+    const actor = resolveActor(request, viewer);
     const store = getStore();
     const creations: CreationView[] = [];
     const editTokens: Record<string, string> = {};
@@ -118,7 +120,9 @@ export async function POST(request: Request) {
     for (const item of generated) {
       const editToken = createEditToken();
       const saved = await store.saveCreation({
-        ownerId: viewer?.id ?? null,
+        ownerId: actor.actorId,
+        ownerName: actor.actorName,
+        source: "set",
         name: item.brief.name,
         type: item.brief.type,
         style: item.brief.style,
@@ -140,9 +144,9 @@ export async function POST(request: Request) {
       creations.push(toCreationView(saved, { imageDataUrl }));
     }
 
-    return jsonResponse(
-      { set: { id: setId, name: cleanSetName, size: SET_SIZE }, creations, editTokens },
-      201,
+    return applyActorCookie(
+      jsonResponse({ set: { id: setId, name: cleanSetName, size: SET_SIZE }, creations, editTokens }, 201),
+      actor,
     );
   } catch (error) {
     if (error instanceof ImageProviderError) {

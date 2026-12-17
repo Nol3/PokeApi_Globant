@@ -5,6 +5,7 @@ import { generateCreature } from "@/lib/creature";
 import { getImageProvider, ImageProviderError } from "@/lib/server/image";
 import { getStore } from "@/lib/server/store";
 import { getViewer } from "@/lib/server/session";
+import { applyActorCookie, resolveActor } from "@/lib/server/actor";
 import { checkRateLimit, getClientIp } from "@/lib/server/rate-limit";
 import { errorResponse, jsonResponse, readJsonBody } from "@/lib/server/http";
 import { toCreationView } from "@/lib/server/view";
@@ -84,6 +85,7 @@ export async function POST(request: Request) {
   }
 
   const viewer = await getViewer();
+  const actor = resolveActor(request, viewer);
   const prompt = buildCreaturePrompt(input, {
     hasReference: Boolean(referenceImage),
     palette,
@@ -130,7 +132,9 @@ export async function POST(request: Request) {
     const editToken = createEditToken();
     const store = getStore();
     const saved = await store.saveCreation({
-      ownerId: viewer?.id ?? null,
+      ownerId: actor.actorId,
+      ownerName: actor.actorName,
+      source: "studio",
       name: input.name,
       type: input.type,
       style: input.style,
@@ -149,9 +153,9 @@ export async function POST(request: Request) {
     });
 
     const imageDataUrl = `data:${result.mime};base64,${result.data.toString("base64")}`;
-    return jsonResponse(
-      { creation: toCreationView(saved, { imageDataUrl }), editToken },
-      201,
+    return applyActorCookie(
+      jsonResponse({ creation: toCreationView(saved, { imageDataUrl }), editToken }, 201),
+      actor,
     );
   } catch (error) {
     if (error instanceof ImageProviderError) {

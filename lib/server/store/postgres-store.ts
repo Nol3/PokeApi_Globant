@@ -32,12 +32,16 @@ CREATE TABLE IF NOT EXISTS pf_creations (
   reference jsonb,
   set_meta jsonb,
   edit_token_hash text,
-  variation_salt integer NOT NULL DEFAULT 0
+  variation_salt integer NOT NULL DEFAULT 0,
+  source text NOT NULL DEFAULT 'studio',
+  owner_name text
 );
 ALTER TABLE pf_creations ADD COLUMN IF NOT EXISTS reference jsonb;
 ALTER TABLE pf_creations ADD COLUMN IF NOT EXISTS set_meta jsonb;
 ALTER TABLE pf_creations ADD COLUMN IF NOT EXISTS edit_token_hash text;
 ALTER TABLE pf_creations ADD COLUMN IF NOT EXISTS variation_salt integer NOT NULL DEFAULT 0;
+ALTER TABLE pf_creations ADD COLUMN IF NOT EXISTS source text NOT NULL DEFAULT 'studio';
+ALTER TABLE pf_creations ADD COLUMN IF NOT EXISTS owner_name text;
 CREATE INDEX IF NOT EXISTS pf_creations_created_at_idx ON pf_creations (created_at DESC);
 CREATE INDEX IF NOT EXISTS pf_creations_owner_idx ON pf_creations (owner_id);
 CREATE TABLE IF NOT EXISTS pf_likes (
@@ -53,7 +57,7 @@ CREATE INDEX IF NOT EXISTS pf_creations_set_idx ON pf_creations ((set_meta->>'id
 const META_COLUMNS = `
   c.id, c.created_at, c.owner_id, c.name, c.type, c.style, c.frame,
   c.description, c.prompt, c.creature, c.provider, c.model, c.latency_ms,
-  c.image_mime, c.reference, c.set_meta, c.edit_token_hash, c.variation_salt,
+  c.image_mime, c.reference, c.set_meta, c.edit_token_hash, c.variation_salt, c.source, c.owner_name,
   (SELECT COUNT(*)::int FROM pf_likes l WHERE l.creation_id = c.id) AS likes,
   EXISTS(
     SELECT 1 FROM pf_likes l WHERE l.creation_id = c.id AND l.user_id = $1
@@ -79,6 +83,8 @@ interface MetaRow extends QueryResultRow {
   set_meta: SetMeta | null;
   edit_token_hash: string | null;
   variation_salt: number;
+  source: string;
+  owner_name: string | null;
   likes: number | string;
   liked: boolean;
 }
@@ -103,6 +109,8 @@ function rowToMeta(row: MetaRow): CreationMeta {
     set: row.set_meta ?? null,
     editTokenHash: row.edit_token_hash ?? null,
     variationSalt: Number(row.variation_salt ?? 0),
+    source: (row.source as CreationCore["source"]) ?? "studio",
+    ownerName: row.owner_name ?? null,
     likes: Number(row.likes),
     liked: Boolean(row.liked),
   };
@@ -159,8 +167,8 @@ export class PostgresCreationStore implements CreationStore {
       `INSERT INTO pf_creations
         (id, created_at, owner_id, name, type, style, frame, description, prompt,
          creature, provider, model, latency_ms, image_mime, image_data,
-         reference, set_meta, edit_token_hash, variation_salt)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19)`,
+         reference, set_meta, edit_token_hash, variation_salt, source, owner_name)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21)`,
       [
         id,
         createdAt.toISOString(),
@@ -181,6 +189,8 @@ export class PostgresCreationStore implements CreationStore {
         input.set ? JSON.stringify(input.set) : null,
         input.editTokenHash ?? null,
         input.variationSalt ?? 0,
+        input.source ?? "studio",
+        input.ownerName ?? null,
       ],
     );
     return {
@@ -202,6 +212,8 @@ export class PostgresCreationStore implements CreationStore {
       set: input.set ?? null,
       editTokenHash: input.editTokenHash ?? null,
       variationSalt: input.variationSalt ?? 0,
+      source: input.source ?? "studio",
+      ownerName: input.ownerName ?? null,
       likes: 0,
       liked: false,
     };
