@@ -22,7 +22,12 @@ export function toCreationView(
     latencyMs: meta.latencyMs,
     likes: meta.likes,
     liked: meta.liked,
-    imageUrl: `/api/creations/${meta.id}/image`,
+    imageUrl:
+      meta.variationSalt > 0
+        ? `/api/creations/${meta.id}/image?v=${meta.variationSalt}`
+        : `/api/creations/${meta.id}/image`,
+    reference: meta.reference ?? null,
+    set: meta.set ?? null,
     ...(options?.imageDataUrl ? { imageDataUrl: options.imageDataUrl } : {}),
   };
 }

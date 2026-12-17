@@ -8,6 +8,7 @@ import type {
   CreationStore,
   ListOptions,
   NewCreationInput,
+  UpdateCreationPatch,
 } from "./types";
 
 interface LikeRow {
@@ -127,6 +128,10 @@ export class FileCreationStore implements CreationStore {
         model: input.model,
         latencyMs: input.latencyMs,
         imageMime: input.image.mime,
+        reference: input.reference ?? null,
+        set: input.set ?? null,
+        editTokenHash: input.editTokenHash ?? null,
+        variationSalt: input.variationSalt ?? 0,
       };
       await fs.writeFile(path.join(this.imagesDir, id), input.image.data);
       db.creations.unshift(core);
@@ -182,6 +187,42 @@ export class FileCreationStore implements CreationStore {
       db.likes.filter((row) => row.userId === userId).map((row) => row.creationId),
     );
     return this.list(db, (core) => likedIds.has(core.id), opts);
+  }
+
+  async listBySet(setId: string, opts?: ListOptions): Promise<CreationMeta[]> {
+    const db = await this.readDb();
+    const limit = clampLimit(opts?.limit ?? 12);
+    return db.creations
+      .filter((core) => core.set?.id === setId)
+      .sort((a, b) => (a.set?.index ?? 0) - (b.set?.index ?? 0))
+      .slice(0, limit)
+      .map((core) => this.annotate(core, db, opts?.viewerId));
+  }
+
+  async updateCreation(
+    id: string,
+    patch: UpdateCreationPatch,
+    viewerId?: string | null,
+  ): Promise<CreationMeta | null> {
+    return this.serialize(async () => {
+      const db = await this.readDb();
+      const core = db.creations.find((item) => item.id === id);
+      if (!core) return null;
+      if (patch.name !== undefined) core.name = patch.name;
+      if (patch.description !== undefined) core.description = patch.description;
+      if (patch.creature !== undefined) core.creature = patch.creature;
+      if (patch.prompt !== undefined) core.prompt = patch.prompt;
+      if (patch.provider !== undefined) core.provider = patch.provider;
+      if (patch.model !== undefined) core.model = patch.model;
+      if (patch.latencyMs !== undefined) core.latencyMs = patch.latencyMs;
+      if (patch.variationSalt !== undefined) core.variationSalt = patch.variationSalt;
+      if (patch.image) {
+        await fs.writeFile(path.join(this.imagesDir, id), patch.image.data);
+        core.imageMime = patch.image.mime;
+      }
+      await this.writeDb(db);
+      return this.annotate(core, db, viewerId);
+    });
   }
 
   async setLike(

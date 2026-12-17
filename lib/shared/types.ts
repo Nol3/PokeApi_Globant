@@ -28,6 +28,24 @@ export interface Creature {
   setCode: string;
 }
 
+/** Metadatos de una foto de referencia: nunca se guarda la imagen original. */
+export interface ReferenceMeta {
+  /** Hasta 5 colores dominantes extraídos en el navegador (hex). */
+  palette: string[];
+  /** Tipo sugerido a partir del tono dominante de la foto. */
+  typeHint: PokemonType | null;
+  /** Cómo se usó la referencia al ilustrar: imagen enviada al modelo o solo paleta. */
+  usedByProvider: "image" | "palette";
+}
+
+/** Pertenencia de una carta a un set de 4 criaturas. */
+export interface SetMeta {
+  id: string;
+  name: string;
+  index: number;
+  size: number;
+}
+
 /** Vista pública y serializable de una criatura (sin la imagen en bytes). */
 export interface CreationView {
   id: string;
@@ -51,10 +69,44 @@ export interface CreationView {
   imageDataUrl?: string;
   /** Marca las criaturas de ejemplo que no viven en la base de datos. */
   isExample?: boolean;
+  /** Metadatos de la foto de referencia, si la criatura se forjó a partir de una. */
+  reference?: ReferenceMeta | null;
+  /** Set al que pertenece la carta, si se forjó como parte de un set. */
+  set?: SetMeta | null;
 }
 
 export interface GenerateResponse {
   creation: CreationView;
+  /** Token de edición para el creador invitado (se muestra una sola vez). */
+  editToken?: string;
+}
+
+export interface UpdateCreationRequest {
+  name: string;
+  description: string;
+  hp: number;
+  category: string;
+  abilityName: string;
+  abilityDescription: string;
+  moves: Array<{ name: string; cost: number; damage: number; description: string }>;
+  flavor: string;
+}
+
+export interface VariationRequest {
+  kind: "art" | "sheet";
+}
+
+export interface SetGenerateRequest {
+  theme: string;
+  setName: string;
+  style: CreatureStyle;
+  frame: CardFrame;
+}
+
+export interface SetGenerateResponse {
+  set: { id: string; name: string; size: number };
+  creations: CreationView[];
+  editTokens: Record<string, string>;
 }
 
 export interface LikeResponse {

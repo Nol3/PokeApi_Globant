@@ -1,0 +1,74 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { SetView } from "@/components/pokeforge/SetView";
+import { creationIdSchema } from "@/lib/validation";
+import { getStore } from "@/lib/server/store";
+import { getViewer } from "@/lib/server/session";
+import { toCreationView } from "@/lib/server/view";
+
+export const dynamic = "force-dynamic";
+
+interface SetPageProps {
+  params: Promise<{ setId: string }>;
+}
+
+export async function generateMetadata({ params }: SetPageProps): Promise<Metadata> {
+  const { setId } = await params;
+  const parsed = creationIdSchema.safeParse(setId);
+  if (!parsed.success) return { title: "Set no encontrado" };
+  try {
+    const list = await getStore().listBySet(parsed.data, { limit: 12 });
+    const meta = list[0]?.set;
+    if (!list.length || !meta) return { title: "Set no encontrado" };
+    const title = `Set «${meta.name}» · ${list.length} cartas`;
+    const description = `Un set de ${list.length} criaturas originales forjadas con PokéForge AI: ${list
+      .map((item) => item.name)
+      .join(", ")}.`.slice(0, 180);
+    const imageUrl = `/api/creations/${list[0].id}/og`;
+    return {
+      title,
+      description,
+      openGraph: {
+        title,
+        description,
+        images: [
+          {
+            url: imageUrl,
+            width: 1200,
+            height: 630,
+            alt: `Set «${meta.name}» de PokéForge AI`,
+          },
+        ],
+      },
+      twitter: {
+        card: "summary_large_image",
+        title,
+        description,
+        images: [imageUrl],
+      },
+    };
+  } catch {
+    return { title: "Set" };
+  }
+}
+
+export default async function SetPage({ params }: SetPageProps) {
+  const { setId } = await params;
+  const parsed = creationIdSchema.safeParse(setId);
+  if (!parsed.success) notFound();
+
+  const viewer = await getViewer();
+  const list = await getStore()
+    .listBySet(parsed.data, { viewerId: viewer?.id ?? null, limit: 12 })
+    .catch(() => []);
+  const meta = list[0]?.set;
+  if (!list.length || !meta) notFound();
+
+  return (
+    <SetView
+      setId={parsed.data}
+      setName={meta.name}
+      creations={list.map((item) => toCreationView(item))}
+    />
+  );
+}

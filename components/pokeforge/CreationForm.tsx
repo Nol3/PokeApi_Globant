@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState, type CSSProperties, type FormEvent } from "react";
-import { Dices, Loader2, Wand2 } from "lucide-react";
+import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
+import { Dices, ImagePlus, Loader2, Wand2, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { generateRequestSchema, type GenerateRequest } from "@/lib/validation";
 import {
@@ -16,9 +16,12 @@ import {
   type PokemonType,
 } from "@/lib/shared/pokemon";
 import { pickRandomInspiration } from "@/lib/inspirations";
+import { prepareReferenceImage } from "@/lib/image-reference";
 import { TypeIcon } from "./icons";
 
-type FieldErrors = Partial<Record<"name" | "description" | "type" | "style" | "frame" | "form", string>>;
+type FieldErrors = Partial<
+  Record<"name" | "description" | "type" | "style" | "frame" | "reference" | "form", string>
+>;
 
 const FRAME_SWATCH: Record<CardFrame, string> = {
   "classic-holo": "linear-gradient(150deg,#fde68a,#fb7185 45%,#7c3aed)",
@@ -55,6 +58,25 @@ export function CreationForm({
 }: CreationFormProps) {
   const [values, setValues] = useState<GenerateRequest>(initialValues ?? DEFAULT_VALUES);
   const [errors, setErrors] = useState<FieldErrors>({});
+  const [referencePreview, setReferencePreview] = useState<{
+    dataUrl: string;
+    palette: string[];
+    typeHint: PokemonType;
+    fileName: string;
+  } | null>(
+    initialValues?.reference
+      ? {
+          dataUrl: initialValues.reference.dataUrl,
+          palette: initialValues.reference.palette ?? [],
+          typeHint: initialValues.reference.typeHint ?? initialValues.type,
+          fileName: "Foto de referencia",
+        }
+      : null,
+  );
+  const [referenceBusy, setReferenceBusy] = useState(false);
+  const [referenceError, setReferenceError] = useState<string | null>(null);
+  const [typeTouched, setTypeTouched] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     onDraftChange?.({ type: values.type, frame: values.frame });
@@ -62,7 +84,49 @@ export function CreationForm({
 
   const randomize = () => {
     setValues(pickRandomInspiration(values.name));
+    setReferencePreview(null);
+    setReferenceError(null);
+    setTypeTouched(false);
     setErrors({});
+  };
+
+  const handleReferenceChange = async (file: File | null | undefined) => {
+    if (!file) return;
+    setReferenceBusy(true);
+    setReferenceError(null);
+    try {
+      const prepared = await prepareReferenceImage(file);
+      setValues((prev) => ({
+        ...prev,
+        type: typeTouched ? prev.type : prepared.typeHint,
+        reference: {
+          dataUrl: prepared.dataUrl,
+          palette: prepared.palette,
+          typeHint: prepared.typeHint,
+        },
+      }));
+      setReferencePreview({
+        dataUrl: prepared.dataUrl,
+        palette: prepared.palette,
+        typeHint: prepared.typeHint,
+        fileName: file.name || "Foto de referencia",
+      });
+      setErrors((prev) => ({ ...prev, reference: undefined, description: undefined }));
+    } catch (error) {
+      setReferenceError(
+        error instanceof Error ? error.message : "No se pudo procesar la foto. Prueba con otra.",
+      );
+    } finally {
+      setReferenceBusy(false);
+      if (fileInputRef.current) fileInputRef.current.value = "";
+    }
+  };
+
+  const removeReference = () => {
+    setValues((prev) => ({ ...prev, reference: undefined }));
+    setReferencePreview(null);
+    setReferenceError(null);
+    setErrors((prev) => ({ ...prev, reference: undefined }));
   };
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -91,6 +155,9 @@ export function CreationForm({
         <div className="mb-2 flex items-center justify-between gap-2">
           <label htmlFor="creature-description" className="text-sm font-semibold text-slate-100">
             Descripción de tu criatura
+            {referencePreview ? (
+              <span className="ml-1.5 text-[11px] font-normal text-slate-400">(opcional con foto)</span>
+            ) : null}
           </label>
           <button
             type="button"
@@ -112,14 +179,20 @@ export function CreationForm({
             if (errors.description) setErrors((prev) => ({ ...prev, description: undefined }));
           }}
           maxLength={400}
-          placeholder="Ej.: un zorro de ascuas con cola de llama que salta entre rocas volcánicas…"
+          placeholder={
+            referencePreview
+              ? "Opcional: añade rasgos que quieras conservar (pelaje, alas, carácter…)"
+              : "Ej.: un zorro de ascuas con cola de llama que salta entre rocas volcánicas…"
+          }
           className={cn("field resize-none leading-relaxed", errors.description && "field-error")}
           aria-invalid={Boolean(errors.description)}
           aria-describedby={errors.description ? "description-error" : "description-hint"}
         />
         <div className="mt-1.5 flex items-start justify-between gap-3 text-[11px]">
           <span id="description-hint" className="text-slate-400">
-            Cuanto más visual sea la idea, mejor sale la ilustración.
+            {referencePreview
+              ? "Con foto basta una idea breve; si la dejas vacía, la criatura se inspira en su paleta."
+              : "Cuanto más visual sea la idea, mejor sale la ilustración."}
           </span>
           <span
             className={cn(
@@ -133,6 +206,96 @@ export function CreationForm({
         {errors.description ? (
           <p id="description-error" className="mt-1.5 text-xs text-rose-300" role="alert">
             {errors.description}
+          </p>
+        ) : null}
+      </div>
+
+      {/* Foto de referencia */}
+      <div>
+        <div className="mb-2 flex items-center justify-between gap-2">
+          <span className="text-sm font-semibold text-slate-100">
+            Foto de referencia <span className="text-[11px] font-normal text-slate-400">(opcional)</span>
+          </span>
+          <span className="text-[10px] uppercase tracking-wider text-slate-500">se procesa en tu navegador</span>
+        </div>
+        <input
+          ref={fileInputRef}
+          id="creature-reference"
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          className="sr-only"
+          onChange={(event) => void handleReferenceChange(event.target.files?.[0])}
+          disabled={isLoading || referenceBusy}
+          aria-describedby="reference-hint"
+        />
+        {referencePreview ? (
+          <div className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-2.5">
+            <img
+              src={referencePreview.dataUrl}
+              alt="Vista previa de la foto de referencia"
+              className="h-16 w-16 flex-shrink-0 rounded-lg object-cover ring-1 ring-white/15"
+            />
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-xs font-semibold text-slate-100">{referencePreview.fileName}</p>
+              <div className="mt-1.5 flex items-center gap-1" aria-hidden>
+                {referencePreview.palette.slice(0, 5).map((color) => (
+                  <span
+                    key={color}
+                    className="h-3.5 w-3.5 rounded-full ring-1 ring-white/25"
+                    style={{ background: color }}
+                  />
+                ))}
+              </div>
+              <p className="mt-1 text-[10.5px] leading-snug text-slate-400">
+                Tipo sugerido:{" "}
+                <span className="font-semibold text-slate-200">
+                  {TYPE_THEMES[referencePreview.typeHint].label}
+                </span>
+                {typeTouched && values.type !== referencePreview.typeHint
+                  ? " · mantienes el tipo que elegiste"
+                  : ""}
+              </p>
+            </div>
+            <div className="flex flex-shrink-0 flex-col gap-1.5">
+              <label
+                htmlFor="creature-reference"
+                className="cursor-pointer rounded-lg border border-white/10 bg-white/[0.05] px-2 py-1 text-center text-[10.5px] font-medium text-slate-200 transition hover:bg-white/10"
+              >
+                Cambiar
+              </label>
+              <button
+                type="button"
+                onClick={removeReference}
+                aria-label="Quitar foto de referencia"
+                className="inline-flex items-center justify-center gap-1 rounded-lg border border-white/10 bg-white/[0.03] px-2 py-1 text-[10.5px] text-slate-300 transition hover:bg-rose-500/15 hover:text-rose-100"
+              >
+                <X size={11} aria-hidden /> Quitar
+              </button>
+            </div>
+          </div>
+        ) : (
+          <label
+            htmlFor="creature-reference"
+            className={cn(
+              "flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-white/15 bg-white/[0.02] px-3 py-3 text-center text-xs font-medium text-slate-300 transition hover:border-fuchsia-300/40 hover:bg-fuchsia-400/[0.06] hover:text-white",
+              (isLoading || referenceBusy) && "pointer-events-none opacity-60",
+            )}
+          >
+            {referenceBusy ? (
+              <Loader2 size={16} className="animate-spin" aria-hidden />
+            ) : (
+              <ImagePlus size={16} aria-hidden />
+            )}
+            {referenceBusy ? "Procesando foto…" : "Subir una foto: mascota, persona, dibujo…"}
+          </label>
+        )}
+        <p id="reference-hint" className="mt-1.5 text-[11px] leading-relaxed text-slate-400">
+          La foto se reduce en tu navegador y no se guarda. Con Nano Banana se envía como referencia
+          visual; con FLUX.2 o el modo demo solo inspira la paleta de color.
+        </p>
+        {referenceError || errors.reference ? (
+          <p className="mt-1 text-xs text-rose-300" role="alert">
+            {referenceError ?? errors.reference}
           </p>
         ) : null}
       </div>
@@ -178,11 +341,12 @@ export function CreationForm({
                 type="button"
                 aria-pressed={selected}
                 onClick={() => {
+                  setTypeTouched(true);
                   setValues((prev) => ({ ...prev, type: type as PokemonType }));
                   if (errors.type) setErrors((prev) => ({ ...prev, type: undefined }));
                 }}
                 className={cn(
-                  "flex min-w-0 flex-col items-center gap-1 rounded-xl border px-1 py-2 text-[10.5px] font-semibold leading-none transition-all",
+                  "flex min-w-0 flex-col items-center gap-1 rounded-xl border px-0.5 py-2 text-[10.5px] font-semibold leading-none transition-all",
                   selected
                     ? "border-transparent bg-white/[0.08] text-white"
                     : "border-white/[0.05] bg-white/[0.025] text-slate-400 hover:border-white/15 hover:bg-white/[0.05] hover:text-slate-200",
@@ -310,7 +474,8 @@ export function CreationForm({
           )}
         </button>
         <p className="text-center text-[11px] leading-relaxed text-slate-400">
-          Ilustración, stats y carta en segundos. El prompt viaja solo al servidor.
+          Ilustración, stats y carta en segundos. El prompt viaja solo al servidor; tu foto,
+          solo si el proveedor puede usarla como referencia.
         </p>
       </div>
     </form>

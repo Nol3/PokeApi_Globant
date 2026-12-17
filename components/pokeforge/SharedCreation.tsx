@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Sparkles } from "lucide-react";
+import { CardEditorModal } from "./CardEditorModal";
 import { CreationActions } from "./CreationActions";
 import { SiteFooter } from "./SiteFooter";
 import { SiteHeader } from "./SiteHeader";
@@ -13,8 +14,13 @@ import type { CreationView } from "@/lib/shared/types";
 
 export function SharedCreation({ initial }: { initial: CreationView }) {
   const [creation, setCreation] = useState(initial);
+  const [editing, setEditing] = useState(false);
   const theme = TYPE_THEMES[creation.type];
   const frame = FRAME_META[creation.frame];
+
+  const applyUpdate = (patch: Partial<CreationView>) => {
+    setCreation((current) => ({ ...current, ...patch }));
+  };
 
   return (
     <div className="site-bg min-h-screen">
@@ -51,6 +57,15 @@ export function SharedCreation({ initial }: { initial: CreationView }) {
               <span className="chip">{STYLE_META[creation.style].label}</span>
               <span className="chip">{frame.label}</span>
               <span className="chip">{creation.creature.rarity.label}</span>
+              {creation.set ? (
+                <span className="chip">
+                  Set {creation.set.name} · {String(creation.set.index + 1).padStart(3, "0")}/
+                  {String(creation.set.size).padStart(3, "0")}
+                </span>
+              ) : null}
+              {creation.reference ? (
+                <span className="chip border-emerald-300/30 text-emerald-100">Foto de referencia</span>
+              ) : null}
             </div>
             <p className="mt-4 max-w-xl text-base leading-relaxed text-slate-300">
               {creation.description}
@@ -59,7 +74,8 @@ export function SharedCreation({ initial }: { initial: CreationView }) {
             <div className="mt-7 space-y-4">
               <CreationActions
                 creation={creation}
-                onUpdate={(patch) => setCreation((current) => ({ ...current, ...patch }))}
+                onUpdate={applyUpdate}
+                onEdit={() => setEditing(true)}
               />
               <p className="text-[11px] leading-relaxed text-slate-500">
                 {creation.provider === "demo"
@@ -90,6 +106,16 @@ export function SharedCreation({ initial }: { initial: CreationView }) {
         </div>
       </main>
       <SiteFooter />
+      {editing ? (
+        <CardEditorModal
+          creation={creation}
+          onClose={() => setEditing(false)}
+          onSaved={(updated) => {
+            setCreation(updated);
+            setEditing(false);
+          }}
+        />
+      ) : null}
     </div>
   );
 }

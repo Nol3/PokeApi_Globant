@@ -209,3 +209,16 @@ pf_likes (
 - **Caso de estudio:** página estática en `/pokeforge/caso-estudio/` con el mismo diseño que los casos existentes (acento ámbar), JSON-LD Article + FAQPage + BreadcrumbList, capturas reales (`studio.jpg`, `modal.jpg`, `explore.jpg`, `mobile.jpg`), límites honestos, métricas y FAQ; cubierta por `e2e/pokeforge.spec.ts` y por la suite de accesibilidad axe. `sitemap.xml` y `llms.txt` actualizados.
 
 **Pendiente del usuario:** los cambios del portfolio y de la app quedan en `main` para autodespliegue en Vercel; las capturas finales de producción deben confirmarse tras el despliegue.
+
+
+---
+
+## Actualización posterior — funciones P0/P1 (17 dic 2026)
+
+Tras la auditoría competitiva se implementaron y verificaron en local:
+
+- **Foto de referencia → criatura** (`lib/image-reference.ts`, `reference` opcional en `POST /api/generate`): reducción a 1024 px y extracción de paleta/tipo sugerido en el navegador; Nano Banana envía la foto como `inline_data` y FLUX.2/demo usan su paleta. La imagen original no se persiste.
+- **Editor de carta y variaciones** (`PATCH /api/creations/:id`, `POST /api/creations/:id/variation`): edición de nombre, PS, categoría, habilidad, ataques y flavor con Zod; autorización por dueño o token de invitado (`x-edit-token`, hash SHA-256 en el almacén); «Otra ilustración» y «Otra tirada» determinista con versión de URL (`?v=`).
+- **Sets de 4 cartas** (`lib/sets.ts`, `POST /api/sets/generate`, `/s/[setId]`): tipos según el tema, mismo estilo y acabado, numeración `001–004`, página pública con OG y export ZIP (cartas 1260×1760, ilustraciones, `set.json`, `LEEME.txt`) sin dependencias externas (`lib/zip.ts`).
+- **Paquete de impresión 300 DPI** (`lib/print-export.ts`, `lib/png-dpi.ts`, `lib/pdf-lite.ts`): PNG con sangrado 825×1125, recorte 750×1050, hoja A4 con marcas de corte, dorso y guía; chunk `pHYs` a 300 DPI verificado.
+- **Calidad:** 73 tests unitarios en 12 archivos, `tsc` 0, ESLint 0, build con 19 rutas y E2E real en navegador (foto → generación → edición → variaciones → ZIP de impresión → set de 4 → ZIP del set → página del set → permisos 403 sin token → móvil sin overflow).

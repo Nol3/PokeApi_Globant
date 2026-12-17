@@ -9,6 +9,7 @@ import { GithubIcon, LogoMark } from "./icons";
 const NAV = [
   { href: "/#estudio", label: "Estudio" },
   { href: "/#coleccion", label: "Colección" },
+  { href: "/#sets", label: "Sets" },
   { href: "/#explorar", label: "Explorar" },
 ];
 

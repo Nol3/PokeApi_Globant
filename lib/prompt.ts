@@ -57,15 +57,28 @@ const PROMPT_TYPE_EN: Record<
  * Convierte una descripción libre del usuario en un prompt visual coherente
  * de criatura original estilo carta TCG. Función pura: se testea y se audita.
  */
-export function buildCreaturePrompt(input: CreaturePromptInput): string {
+export interface PromptOptions {
+  /** true cuando el usuario adjunta una foto de referencia. */
+  hasReference?: boolean;
+  /** Paleta dominante extraída de la foto (hex). */
+  palette?: string[];
+}
+
+export function buildCreaturePrompt(input: CreaturePromptInput, options: PromptOptions = {}): string {
   const theme = TYPE_THEMES[input.type];
   const typeEn = PROMPT_TYPE_EN[input.type];
   const style = STYLE_META[input.style];
   const frame = FRAME_META[input.frame];
   const safeName = stripTrademarkTerms(input.name).slice(0, 32) || "unknown creature";
   const concept = stripTrademarkTerms(input.description).slice(0, 360);
+  const paletteHint = (options.palette ?? [])
+    .filter((color) => /^#[0-9a-fA-F]{6}$/.test(color))
+    .slice(0, 5);
+  const referenceClause = options.hasReference
+    ? `Reference photo guidance: use the attached image only as a loose reference for colour palette, lighting and mood; do not reproduce its subject, identity, pose or composition — design an original fantasy creature.${paletteHint.length ? ` Palette hint: ${paletteHint.join(", ")}.` : ""}`
+    : "";
 
-  return [
+  const clauses = [
     `Single original ${typeEn.label}-type fantasy creature illustration for a modern collectible trading card.`,
     `Creature name: ${safeName}.`,
     `Concept: ${concept}.`,
@@ -73,7 +86,9 @@ export function buildCreaturePrompt(input: CreaturePromptInput): string {
     `Art direction: ${style.prompt}. ${frame.prompt}.`,
     `Lighting and color: dramatic volumetric lighting, rich saturated palette anchored in ${theme.gradient[0]} and ${theme.gradient[1]}, atmospheric ${typeEn.environment}.`,
     "No text, no letters, no numbers, no card frame, no borders, no logos, no watermarks, no humans. Wholesome family-friendly fantasy creature, original character design unrelated to any existing franchise.",
-  ].join(" ");
+  ];
+  if (referenceClause) clauses.splice(clauses.length - 1, 0, referenceClause);
+  return clauses.join(" ");
 }
 
 /** Semilla estable (FNV-1a de 32 bits) a partir de los datos de la creación. */

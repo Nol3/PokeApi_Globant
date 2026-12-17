@@ -124,6 +124,8 @@ Si rotas `NEXTAUTH_SECRET`, las sesiones abiertas se invalidan y los usuarios te
 | --- | --- | --- |
 | `IMAGE_PROVIDER` | automático | Fuerza `flux2`, `nano-banana` o `demo` |
 | `RATE_LIMIT_GENERATE` | `8` | Creaciones por IP cada 10 minutos |
+| `RATE_LIMIT_VARIATION` | `12` | Variaciones por IP cada 10 minutos |
+| `RATE_LIMIT_SETS` | `2` | Sets completos por IP cada 10 minutos |
 | `BFL_API_BASE` / `GEMINI_API_BASE` | endpoints oficiales | Útil para proxies o pruebas |
 
 ---

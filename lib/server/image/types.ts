@@ -13,6 +13,10 @@ export interface ImageRequest {
   height: number;
   seed: number;
   meta?: ImageRequestMeta;
+  /** Foto de referencia opcional (solo se envía a proveedores que la soportan). */
+  reference?: { data: Buffer; mime: string };
+  /** Paleta dominante extraída de la foto (para proveedores/fallbacks que la usan). */
+  palette?: string[];
 }
 
 export interface ImageResult {
@@ -28,6 +32,8 @@ export interface ImageProvider {
   readonly label: string;
   readonly model: string;
   readonly configured: boolean;
+  /** true si el proveedor puede recibir la foto de referencia como imagen de entrada. */
+  readonly supportsReference?: boolean;
   generate(request: ImageRequest): Promise<ImageResult>;
 }
 

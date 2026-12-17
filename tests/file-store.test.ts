@@ -103,4 +103,45 @@ describe("FileCreationStore", () => {
     expect(await store.setLike("user-1", "creacion-like", false)).toEqual({ liked: false, likes: 1 });
     expect(await store.setLike("user-1", "creacion-like", false)).toEqual({ liked: false, likes: 1 });
   });
+
+  it("persiste referencia, set, token de edición y sal de variación", async () => {
+    const set = { id: "set-1", name: "Roble", index: 2, size: 4 };
+    const reference = { palette: ["#112233"], typeHint: "grass" as const, usedByProvider: "palette" as const };
+    const saved = await store.saveCreation({
+      ...input(),
+      id: "creacion-set",
+      reference,
+      set,
+      editTokenHash: "a".repeat(64),
+      variationSalt: 3,
+    });
+    expect(saved.reference).toEqual(reference);
+    expect(saved.set).toEqual(set);
+    expect(saved.editTokenHash).toBe("a".repeat(64));
+    expect(saved.variationSalt).toBe(3);
+
+    await store.saveCreation({ ...input({ name: "Otra" }), id: "set-otro", set: { ...set, index: 0 } });
+    await store.saveCreation({ ...input({ name: "Segunda" }), id: "set-dos", set: { ...set, index: 1 } });
+    const listed = await store.listBySet("set-1");
+    expect(listed.map((item) => item.id)).toEqual(["set-otro", "set-dos", "creacion-set"]);
+    expect(await store.listBySet("no-existe")).toEqual([]);
+  });
+
+  it("updateCreation modifica ficha, imagen y sal; devuelve null si no existe", async () => {
+    await store.saveCreation({ ...input(), id: "editable" });
+    const updatedCreature = { ...creature, hp: 333, flavor: "Un texto nuevo para la carta." };
+    const updated = await store.updateCreation("editable", {
+      name: "Renombrada",
+      description: "Una descripción completamente nueva.",
+      creature: updatedCreature,
+      variationSalt: 2,
+      image: { data: Buffer.from("<svg>nueva</svg>"), mime: "image/svg+xml" },
+    });
+    expect(updated?.name).toBe("Renombrada");
+    expect(updated?.creature.hp).toBe(333);
+    expect(updated?.variationSalt).toBe(2);
+    const image = await store.getImage("editable");
+    expect(image?.data.toString()).toBe("<svg>nueva</svg>");
+    expect(await store.updateCreation("no-existe", { name: "X" })).toBeNull();
+  });
 });

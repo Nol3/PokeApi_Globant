@@ -56,3 +56,17 @@ describe("stableSeed", () => {
     expect(Number.isInteger(stableSeed("x"))).toBe(true);
   });
 });
+
+
+describe("buildCreaturePrompt con foto de referencia", () => {
+  it("añade la cláusula de referencia y la paleta solo cuando se pide", () => {
+    const without = buildCreaturePrompt(base);
+    const withRef = buildCreaturePrompt(base, { hasReference: true, palette: ["#112233", "no-valido", "#AABBCC"] });
+    expect(without).not.toContain("Reference photo guidance");
+    expect(withRef).toContain("Reference photo guidance");
+    expect(withRef).toContain("do not reproduce its subject");
+    expect(withRef).toContain("Palette hint: #112233, #AABBCC.");
+    expect(withRef).not.toContain("no-valido");
+    expect(withRef).toMatch(/No text, no letters, no numbers, no card frame/);
+  });
+});

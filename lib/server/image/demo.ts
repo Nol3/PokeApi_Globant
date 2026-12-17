@@ -92,13 +92,16 @@ function buildDemoSvg(request: ImageRequest): string {
   const style = (request.meta?.style ?? "cute") as CreatureStyle;
   const frame = (request.meta?.frame ?? "illustration-rare") as CardFrame;
   const theme = TYPE_THEMES[type];
+  const referencePalette = (request.palette ?? []).filter((color) => /^#[0-9a-fA-F]{6}$/.test(color));
   const palette: Palette = {
     base: theme.base,
     light: theme.light,
     deep: theme.deep,
-    accent: theme.gradient[1],
+    accent: referencePalette[0] ?? theme.gradient[1],
   };
-  const rng = createRng(stableSeed(String(request.seed), type, style, frame, request.meta?.name ?? ""));
+  const rng = createRng(
+    stableSeed(String(request.seed), type, style, frame, request.meta?.name ?? "", referencePalette.join(",")),
+  );
   const variant = Math.floor(rng() * 3);
   const bodyScale = 0.92 + rng() * 0.16;
   const stroke = esc(theme.deep);

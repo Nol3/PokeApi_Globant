@@ -76,3 +76,17 @@ describe("createRng", () => {
     }
   });
 });
+
+
+describe("generateCreature con sal de variación", () => {
+  it("sin sal (o sal 0) es igual al resultado original", () => {
+    expect(generateCreature({ ...base, salt: 0 })).toEqual(generateCreature(base));
+  });
+
+  it("una sal distinta produce otra tirada determinista", () => {
+    const first = generateCreature({ ...base, salt: 1 });
+    expect(first).toEqual(generateCreature({ ...base, salt: 1 }));
+    expect(first).not.toEqual(generateCreature({ ...base, salt: 2 }));
+    expect(first.rarity).toEqual(generateCreature(base).rarity);
+  });
+});

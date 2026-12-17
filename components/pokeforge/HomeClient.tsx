@@ -2,16 +2,19 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Layers, Loader2, Sparkles } from "lucide-react";
+import { CardEditorModal } from "./CardEditorModal";
 import { CardModal } from "./CardModal";
 import { CardSkeleton, SKELETON_STEPS } from "./CardSkeleton";
 import { CollectionSection } from "./CollectionSection";
 import { CreationActions } from "./CreationActions";
 import { CreationForm, type CreationFormPrefill } from "./CreationForm";
 import { ExploreSection } from "./ExploreSection";
+import { SetStudio } from "./SetStudio";
 import { SiteFooter } from "./SiteFooter";
 import { SiteHeader } from "./SiteHeader";
 import { TcgCard } from "./TcgCard";
 import { useToast } from "./ToastProvider";
+import { rememberEditToken } from "@/lib/edit-tokens";
 import { EXAMPLE_CREATIONS } from "@/lib/examples";
 import { FRAME_META, TYPE_THEMES, type CardFrame, type PokemonType } from "@/lib/shared/pokemon";
 import type { CreationView } from "@/lib/shared/types";
@@ -34,6 +37,7 @@ export default function HomeClient() {
   });
   const [version, setVersion] = useState(0);
   const [selected, setSelected] = useState<CreationView | null>(null);
+  const [editing, setEditing] = useState<CreationView | null>(null);
   const [prefill, setPrefill] = useState<CreationFormPrefill | null>(null);
   const [stepIndex, setStepIndex] = useState(0);
 
@@ -63,11 +67,13 @@ export default function HomeClient() {
       });
       const payload = (await response.json().catch(() => ({}))) as {
         creation?: CreationView;
+        editToken?: string;
         error?: string;
       };
       if (!response.ok || !payload.creation) {
         throw new Error(payload.error || "No se pudo forjar la criatura. Inténtalo de nuevo.");
       }
+      if (payload.editToken) rememberEditToken(payload.creation.id, payload.editToken);
       setCreation(payload.creation);
       setVersion((value) => value + 1);
       toast({
@@ -111,6 +117,16 @@ export default function HomeClient() {
       }
       return { ...current, ...patch };
     });
+    setEditing((current) =>
+      current && current.id === (patch.id ?? current.id) ? { ...current, ...patch } : current,
+    );
+  };
+
+  const handleEdited = (updated: CreationView) => {
+    setEditing(null);
+    setCreation((current) => (current.id === updated.id ? updated : current));
+    setSelected((current) => (current && current.id === updated.id ? updated : current));
+    setVersion((value) => value + 1);
   };
 
   const stageTheme = TYPE_THEMES[isGenerating ? draft.type : creation.type];
@@ -140,8 +156,9 @@ export default function HomeClient() {
             <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
               {[
                 "FLUX.2 · Nano Banana",
+                "Foto → criatura",
                 "18 tipos · 4 acabados",
-                "Carta PNG 1575 × 2200",
+                "Sets de 4 · impresión 300 DPI",
                 "Colección con GitHub",
               ].map((label) => (
                 <span key={label} className="chip">
@@ -232,7 +249,11 @@ export default function HomeClient() {
                           resolución.
                         </p>
                         <div className="flex justify-center pt-1">
-                          <CreationActions creation={creation} onUpdate={() => undefined} />
+                          <CreationActions
+                            creation={creation}
+                            onUpdate={() => undefined}
+                            onEdit={setEditing}
+                          />
                         </div>
                       </div>
                     ) : (
@@ -245,6 +266,7 @@ export default function HomeClient() {
                             )
                           }
                           onMutated={() => setVersion((value) => value + 1)}
+                          onEdit={setEditing}
                         />
 
                         <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
@@ -296,6 +318,7 @@ export default function HomeClient() {
         </section>
 
         <CollectionSection version={version} onOpen={setSelected} />
+        <SetStudio onOpen={setSelected} onCreated={() => setVersion((value) => value + 1)} />
         <ExploreSection version={version} onOpen={setSelected} />
       </main>
 
@@ -308,6 +331,15 @@ export default function HomeClient() {
           onUpdate={handleSelectedUpdate}
           onMutated={() => setVersion((value) => value + 1)}
           onUseExample={handleUseExample}
+          onEdit={setEditing}
+        />
+      ) : null}
+
+      {editing ? (
+        <CardEditorModal
+          creation={editing}
+          onClose={() => setEditing(null)}
+          onSaved={handleEdited}
         />
       ) : null}
     </div>

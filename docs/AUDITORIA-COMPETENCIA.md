@@ -28,6 +28,15 @@
 - Accesibilidad: 0 violaciones de axe en portada y modal (se corrigieron 4 nodos de `label-content-name-mismatch`, `aria-prohibited-attr` en el modal, un `banner` duplicado y un landmark no único).
 - Lighthouse móvil tras los cambios: **100 / 100 / 100 / 100** con el aviso de entrega de imágenes ya resuelto.
 
+**Seguimiento — implementado el mismo 17 de diciembre de 2026 (commits posteriores a esta auditoría):**
+
+- **P0 · Foto o referencia → criatura:** subida con reducción a 1024 px en el navegador, extracción de paleta y tipo sugerido, prompt con cláusula de referencia; Nano Banana recibe la foto como `inline_data`, FLUX.2/demo usan la paleta; la foto original no se persiste.
+- **P1 · Editor de carta y variaciones:** `PATCH /api/creations/:id` con validación Zod y autorización por dueño o token de invitado (`x-edit-token`), editor modal completo, «Otra ilustración» y «Otra tirada» determinista.
+- **P1 · Sets de 4 cartas con ZIP:** `POST /api/sets/generate` (4 tipos según el tema, estilo/acabado comunes, numeración `001–004`), página pública `/s/[id]`, ZIP con cartas 1260×1760, ilustraciones, `set.json` y `LEEME.txt`.
+- **P1 · Paquete de impresión 300 DPI:** ZIP con PNG con sangrado 825×1125, recorte 750×1050, hoja A4 con marcas de corte (PDF), dorso a 300 DPI y guía; chunk `pHYs` a 300 DPI verificado con Pillow.
+- **Calidad:** 12 archivos de test / **73 tests** unitarios en verde (zip, png-dpi, pdf, sets, imagen de referencia, edit token y proveedores con foto), `tsc` 0, ESLint 0 y build de producción con 19 rutas.
+- **Pendiente para la próxima iteración:** i18n ES/EN, sobre diario con probabilidades y misiones, perfil público/remix, PWA, analítica y activar las claves reales + `DATABASE_URL` en Vercel (sigue siendo el P0 de configuración).
+
 **Dónde invertir después.** Tres apuestas en este orden: **(1)** foto/referencia → criatura, **(2)** editor de carta + «otra ilustración»/variaciones, **(3)** sets de 4–6 cartas con paquete de impresión (300 DPI, sangrado, dorso). A continuación, i18n ES/EN y una capa de colección (sobre diario con probabilidades + misiones de progreso de los 18 tipos). El plan por sprints está en la sección 7.
 
 ---

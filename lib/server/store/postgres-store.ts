@@ -2,12 +2,14 @@ import { randomUUID } from "node:crypto";
 import { Pool, type QueryResultRow } from "pg";
 import type { CardFrame, CreatureStyle, PokemonType } from "../../shared/pokemon";
 import type { Creature } from "../../shared/types";
+import type { ReferenceMeta, SetMeta } from "../../shared/types";
 import type {
   CreationCore,
   CreationMeta,
   CreationStore,
   ListOptions,
   NewCreationInput,
+  UpdateCreationPatch,
 } from "./types";
 
 const SCHEMA_SQL = `
@@ -26,8 +28,16 @@ CREATE TABLE IF NOT EXISTS pf_creations (
   model text NOT NULL,
   latency_ms integer NOT NULL DEFAULT 0,
   image_mime text NOT NULL,
-  image_data text NOT NULL
+  image_data text NOT NULL,
+  reference jsonb,
+  set_meta jsonb,
+  edit_token_hash text,
+  variation_salt integer NOT NULL DEFAULT 0
 );
+ALTER TABLE pf_creations ADD COLUMN IF NOT EXISTS reference jsonb;
+ALTER TABLE pf_creations ADD COLUMN IF NOT EXISTS set_meta jsonb;
+ALTER TABLE pf_creations ADD COLUMN IF NOT EXISTS edit_token_hash text;
+ALTER TABLE pf_creations ADD COLUMN IF NOT EXISTS variation_salt integer NOT NULL DEFAULT 0;
 CREATE INDEX IF NOT EXISTS pf_creations_created_at_idx ON pf_creations (created_at DESC);
 CREATE INDEX IF NOT EXISTS pf_creations_owner_idx ON pf_creations (owner_id);
 CREATE TABLE IF NOT EXISTS pf_likes (
@@ -37,12 +47,13 @@ CREATE TABLE IF NOT EXISTS pf_likes (
   PRIMARY KEY (user_id, creation_id)
 );
 CREATE INDEX IF NOT EXISTS pf_likes_user_idx ON pf_likes (user_id);
+CREATE INDEX IF NOT EXISTS pf_creations_set_idx ON pf_creations ((set_meta->>'id'));
 `;
 
 const META_COLUMNS = `
   c.id, c.created_at, c.owner_id, c.name, c.type, c.style, c.frame,
   c.description, c.prompt, c.creature, c.provider, c.model, c.latency_ms,
-  c.image_mime,
+  c.image_mime, c.reference, c.set_meta, c.edit_token_hash, c.variation_salt,
   (SELECT COUNT(*)::int FROM pf_likes l WHERE l.creation_id = c.id) AS likes,
   EXISTS(
     SELECT 1 FROM pf_likes l WHERE l.creation_id = c.id AND l.user_id = $1
@@ -64,6 +75,10 @@ interface MetaRow extends QueryResultRow {
   model: string;
   latency_ms: number;
   image_mime: string;
+  reference: ReferenceMeta | null;
+  set_meta: SetMeta | null;
+  edit_token_hash: string | null;
+  variation_salt: number;
   likes: number | string;
   liked: boolean;
 }
@@ -84,6 +99,10 @@ function rowToMeta(row: MetaRow): CreationMeta {
     model: row.model,
     latencyMs: Number(row.latency_ms),
     imageMime: row.image_mime,
+    reference: row.reference ?? null,
+    set: row.set_meta ?? null,
+    editTokenHash: row.edit_token_hash ?? null,
+    variationSalt: Number(row.variation_salt ?? 0),
     likes: Number(row.likes),
     liked: Boolean(row.liked),
   };
@@ -139,8 +158,9 @@ export class PostgresCreationStore implements CreationStore {
     await this.pool.query(
       `INSERT INTO pf_creations
         (id, created_at, owner_id, name, type, style, frame, description, prompt,
-         creature, provider, model, latency_ms, image_mime, image_data)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)`,
+         creature, provider, model, latency_ms, image_mime, image_data,
+         reference, set_meta, edit_token_hash, variation_salt)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19)`,
       [
         id,
         createdAt.toISOString(),
@@ -157,6 +177,10 @@ export class PostgresCreationStore implements CreationStore {
         input.latencyMs,
         input.image.mime,
         imageBase64,
+        input.reference ? JSON.stringify(input.reference) : null,
+        input.set ? JSON.stringify(input.set) : null,
+        input.editTokenHash ?? null,
+        input.variationSalt ?? 0,
       ],
     );
     return {
@@ -174,6 +198,10 @@ export class PostgresCreationStore implements CreationStore {
       model: input.model,
       latencyMs: input.latencyMs,
       imageMime: input.image.mime,
+      reference: input.reference ?? null,
+      set: input.set ?? null,
+      editTokenHash: input.editTokenHash ?? null,
+      variationSalt: input.variationSalt ?? 0,
       likes: 0,
       liked: false,
     };
@@ -229,6 +257,51 @@ export class PostgresCreationStore implements CreationStore {
       [opts?.viewerId ?? userId, clampLimit(opts?.limit), userId],
     );
     return result.rows.map(rowToMeta);
+  }
+
+  async listBySet(setId: string, opts?: ListOptions): Promise<CreationMeta[]> {
+    await this.init();
+    const result = await this.pool.query<MetaRow>(
+      `SELECT ${META_COLUMNS} FROM pf_creations c
+       WHERE c.set_meta->>'id' = $3
+       ORDER BY (c.set_meta->>'index')::int ASC LIMIT $2`,
+      [opts?.viewerId ?? null, clampLimit(opts?.limit ?? 12), setId],
+    );
+    return result.rows.map(rowToMeta);
+  }
+
+  async updateCreation(
+    id: string,
+    patch: UpdateCreationPatch,
+    viewerId?: string | null,
+  ): Promise<CreationMeta | null> {
+    await this.init();
+    const sets: string[] = [];
+    const values: unknown[] = [];
+    const push = (column: string, value: unknown, cast = "") => {
+      values.push(value);
+      sets.push(`${column} = $${values.length}${cast}`);
+    };
+    if (patch.name !== undefined) push("name", patch.name);
+    if (patch.description !== undefined) push("description", patch.description);
+    if (patch.creature !== undefined) push("creature", JSON.stringify(patch.creature), "::jsonb");
+    if (patch.prompt !== undefined) push("prompt", patch.prompt);
+    if (patch.provider !== undefined) push("provider", patch.provider);
+    if (patch.model !== undefined) push("model", patch.model);
+    if (patch.latencyMs !== undefined) push("latency_ms", patch.latencyMs);
+    if (patch.variationSalt !== undefined) push("variation_salt", patch.variationSalt);
+    if (patch.image) {
+      push("image_mime", patch.image.mime);
+      push("image_data", patch.image.data.toString("base64"));
+    }
+    if (sets.length === 0) return this.getCreation(id, viewerId);
+    values.push(id);
+    const result = await this.pool.query(
+      `UPDATE pf_creations SET ${sets.join(", ")} WHERE id = $${values.length} RETURNING id`,
+      values,
+    );
+    if (result.rowCount === 0) return null;
+    return this.getCreation(id, viewerId);
   }
 
   async setLike(

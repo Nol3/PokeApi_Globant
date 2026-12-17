@@ -5,7 +5,7 @@ import {
   createNanoBananaProvider,
   nearestGeminiAspectRatio,
 } from "@/lib/server/image/nano-banana";
-import { resolveProviderId } from "@/lib/server/image/select";
+import { resolveProviderForRequest, resolveProviderId } from "@/lib/server/image/select";
 import { ImageProviderError } from "@/lib/server/image/types";
 
 const meta = {
@@ -160,5 +160,76 @@ describe("FLUX.2 adapter (fetch simulado)", () => {
     await vi.advanceTimersByTimeAsync(800);
     await assertion;
     vi.useRealTimers();
+  });
+});
+
+
+describe("proveedor con foto de referencia", () => {
+  it("prefiere Nano Banana si hay foto y clave de Gemini, salvo IMAGE_PROVIDER forzado", () => {
+    expect(resolveProviderForRequest({}, { hasReference: true })).toBe("demo");
+    expect(resolveProviderForRequest({ GEMINI_API_KEY: "k" }, { hasReference: true })).toBe("nano-banana");
+    expect(
+      resolveProviderForRequest({ BFL_API_KEY: "a", GEMINI_API_KEY: "b" }, { hasReference: true }),
+    ).toBe("nano-banana");
+    expect(resolveProviderForRequest({ BFL_API_KEY: "a" }, { hasReference: true })).toBe("flux2");
+    expect(
+      resolveProviderForRequest(
+        { BFL_API_KEY: "a", GEMINI_API_KEY: "b", IMAGE_PROVIDER: "flux2" },
+        { hasReference: true },
+      ),
+    ).toBe("flux2");
+    expect(resolveProviderForRequest({ BFL_API_KEY: "a", GEMINI_API_KEY: "b" })).toBe("flux2");
+  });
+
+  it("Nano Banana envía la foto como inline_data antes del prompt", async () => {
+    const bodies: Array<{ contents: Array<{ parts: Array<Record<string, unknown>> }> }> = [];
+    const png = Buffer.alloc(2048, 7);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url: string | URL, init?: RequestInit) => {
+        bodies.push(JSON.parse(String(init?.body)));
+        return new Response(
+          JSON.stringify({
+            candidates: [
+              {
+                content: {
+                  parts: [{ inlineData: { mimeType: "image/png", data: png.toString("base64") } }],
+                },
+              },
+            ],
+          }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        );
+      }),
+    );
+    try {
+      const provider = createNanoBananaProvider("test-key");
+      expect(provider.supportsReference).toBe(true);
+      const reference = { data: Buffer.from("foto-de-prueba"), mime: "image/jpeg" };
+      const result = await provider.generate({
+        prompt: "prompt de prueba",
+        width: 1152,
+        height: 768,
+        seed: 3,
+        reference,
+      });
+      expect(result.provider).toBe("nano-banana");
+      const parts = bodies[0].contents[0].parts;
+      expect(parts[0]).toEqual({
+        inline_data: { mime_type: "image/jpeg", data: reference.data.toString("base64") },
+      });
+      expect(parts[1]).toEqual({ text: "prompt de prueba" });
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("el proveedor demo usa la paleta de la foto para variar la ilustración", async () => {
+    const provider = createDemoProvider();
+    const request = { prompt: "x", width: 1024, height: 1024, seed: 42, meta };
+    const plain = await provider.generate(request);
+    const tinted = await provider.generate({ ...request, palette: ["#00FFAA", "#223344"] });
+    expect(tinted.data.toString()).not.toBe(plain.data.toString());
+    expect(tinted.data.toString()).toContain("#00FFAA");
   });
 });

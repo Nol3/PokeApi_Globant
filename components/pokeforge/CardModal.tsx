@@ -15,6 +15,7 @@ interface CardModalProps {
   onUpdate: (patch: Partial<CreationView>) => void;
   onMutated?: () => void;
   onUseExample?: (creation: CreationView) => void;
+  onEdit?: (creation: CreationView) => void;
 }
 
 export function CardModal({
@@ -23,6 +24,7 @@ export function CardModal({
   onUpdate,
   onMutated,
   onUseExample,
+  onEdit,
 }: CardModalProps) {
   const closeRef = useRef<HTMLButtonElement>(null);
 
@@ -85,6 +87,21 @@ export function CardModal({
               <TypePill type={creation.type} />
               <span className="chip">{style.label}</span>
               <span className="chip">{frame.label}</span>
+              {creation.set ? (
+                <span className="chip" data-testid="set-chip">
+                  Set {creation.set.name} · {String(creation.set.index + 1).padStart(3, "0")}/
+                  {String(creation.set.size).padStart(3, "0")}
+                </span>
+              ) : null}
+              {creation.reference ? (
+                <span
+                  className="chip border-emerald-300/30 text-emerald-100"
+                  data-testid="reference-chip"
+                  title={`Paleta extraída de la foto: ${creation.reference.palette.join(", ") || "sin colores"}`}
+                >
+                  Foto de referencia
+                </span>
+              ) : null}
               {creation.isExample ? (
                 <span className="chip border-amber-300/30 text-amber-200">Ejemplo</span>
               ) : null}
@@ -182,11 +199,21 @@ export function CardModal({
                       </button>
                     ) : null}
                   </div>
-                  <CreationActions creation={creation} onUpdate={onUpdate} onMutated={onMutated} />
+                  <CreationActions
+                    creation={creation}
+                    onUpdate={onUpdate}
+                    onMutated={onMutated}
+                    onEdit={onEdit}
+                  />
                 </>
               ) : (
                 <>
-                  <CreationActions creation={creation} onUpdate={onUpdate} onMutated={onMutated} />
+                  <CreationActions
+                    creation={creation}
+                    onUpdate={onUpdate}
+                    onMutated={onMutated}
+                    onEdit={onEdit}
+                  />
                   <p className="text-[11px] text-slate-400">
                     {creation.provider === "demo"
                       ? "Modo demo · ilustración vectorial procedural (sin API key de IA)."

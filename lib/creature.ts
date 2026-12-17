@@ -16,6 +16,8 @@ export interface CreatureInput {
   type: PokemonType;
   style: CreatureStyle;
   frame: CardFrame;
+  /** Sal distinto para generar una nueva tirada determinista de la misma criatura. */
+  salt?: number;
 }
 
 /** PRNG determinista mulberry32 (mismo seed → misma criatura siempre). */
@@ -56,7 +58,14 @@ const FLAVOR_TEMPLATES = [
  */
 export function generateCreature(input: CreatureInput): Creature {
   const rng = createRng(
-    stableSeed(input.name.toLowerCase(), input.description, input.type, input.style, input.frame),
+    stableSeed(
+      input.name.toLowerCase(),
+      input.description,
+      input.type,
+      input.style,
+      input.frame,
+      ...(input.salt ? [String(input.salt)] : []),
+    ),
   );
   const theme = TYPE_THEMES[input.type];
   const frame = FRAME_META[input.frame];

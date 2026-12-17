@@ -72,6 +72,7 @@ export function createNanoBananaProvider(apiKey = geminiKey()): ImageProvider {
     label: "Nano Banana",
     model,
     configured: Boolean(apiKey),
+    supportsReference: true,
     async generate(request: ImageRequest): Promise<ImageResult> {
       if (!apiKey) {
         throw new ImageProviderError(
@@ -95,7 +96,19 @@ export function createNanoBananaProvider(apiKey = geminiKey()): ImageProvider {
               contents: [
                 {
                   role: "user",
-                  parts: [{ text: request.prompt }],
+                  parts: [
+                    ...(request.reference
+                      ? [
+                          {
+                            inline_data: {
+                              mime_type: request.reference.mime,
+                              data: request.reference.data.toString("base64"),
+                            },
+                          },
+                        ]
+                      : []),
+                    { text: request.prompt },
+                  ],
                 },
               ],
               generationConfig: {

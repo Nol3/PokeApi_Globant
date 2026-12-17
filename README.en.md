@@ -20,6 +20,10 @@ Now: a creation studio with server-side AI (`FLUX.2` / `Nano Banana`), a determi
 | Area | What it does |
 | --- | --- |
 | **Creation studio** | Free-form description (up to 400 chars), name, 18 elemental types, 6 personality styles and 4 card finishes with different rarities. "Surprise me" button with 10 ideas. |
+| **Reference photo** | Upload a photo (JPG/PNG/WebP ≤ 12 MB): downscaled in the browser to 1024 px, extracts up to 5 dominant colours and suggests the elemental type. Nano Banana receives it as a visual reference; FLUX.2 and demo use its palette. The original photo is never stored. |
+| **Editor & variations** | Edit name, HP, category, ability, both moves and flavor (Zod + `PATCH` with guest creator token or session). "Another illustration" and "Another roll" regenerate art or sheet while keeping the creature's identity. |
+| **4-card sets** | One theme + name → 4 original creatures sharing style and finish, numbered 001–004, with a public `/s/[id]` page. ZIP download with 4 card PNGs (1260×1760), illustrations, `set.json` and `LEEME.txt`. |
+| **Print package** | ZIP with **300 DPI** bleed PNG (825×1125), trim PNG (750×1050), A4 sheet with crop marks (PDF), 300 DPI card back and print guide. PNGs declare DPI via the `pHYs` chunk. |
 | **Creature engine** | HP, category, height, weight, Pokédex number, ability, 2 attacks (cost, damage, description), weakness, retreat cost and flavor text — all **deterministic** from the form values. |
 | **AI illustration** | Server-side `ImageProvider` adapter with `FLUX.2` (Black Forest Labs) → `Nano Banana` (Gemini) → `demo` (procedural SVG) priority. Enriched, sanitized English prompt, visible in the UI. |
 | **TCG card** | One component with container queries (`cqw`) that scales from thumbnail to 420 px. Four finishes: Classic Holo, Illustration Rare, Special Art (full-bleed) and Gold Secret. 3D tilt and holo glare follow the pointer. |
@@ -36,7 +40,7 @@ Now: a creation studio with server-side AI (`FLUX.2` / `Nano Banana`), a determi
 - **Zod 4** (shared client/server validation) · **lucide-react**
 - **PostgreSQL** (`pg`, idempotent schema bootstrap) or a local file store
 - **FLUX.2** (BFL API) and **Gemini / Nano Banana** via native `fetch`; no heavy SDKs
-- **Vitest 5** (37 unit tests) · ESLint 9 (flat config) · `tsc --noEmit`
+- **Vitest 5** (73 unit tests) · ESLint 9 (flat config) · `tsc --noEmit`
 
 ## Architecture
 
@@ -66,7 +70,7 @@ lib/
     store/                      CreationStore: file and PostgreSQL implementations
     image/                      ImageProvider: flux2, nano-banana, demo, selector
     rate-limit.ts / http.ts / view.ts
-tests/                          37 unit tests (Vitest)
+tests/                          73 unit tests (Vitest)
 docs/                           Transformation report (EN/ES) and Vercel deployment guide (ES)
 ```
 
@@ -101,7 +105,7 @@ npm run build       # production build
 npm run start       # production server
 npm run lint        # ESLint (flat config, Next 16)
 npm run typecheck   # tsc --noEmit
-npm test            # Vitest (37 tests)
+npm test            # Vitest (73 tests)
 ```
 
 ## Environment variables
@@ -116,6 +120,8 @@ npm test            # Vitest (37 tests)
 | `IMAGE_PROVIDER` | No | Force `flux2`, `nano-banana` or `demo`. Unset: FLUX.2 → Nano Banana → demo. |
 | `DATABASE_URL` | Recommended in production | PostgreSQL. Without it a file store is used; on Vercel it lands in `/tmp` (ephemeral and per instance). |
 | `RATE_LIMIT_GENERATE` | No | Creations per IP every 10 min (default 8). |
+| `RATE_LIMIT_VARIATION` | No | Variations per IP every 10 min (default 12). |
+| `RATE_LIMIT_SETS` | No | Full sets per IP every 10 min (default 2). |
 | `POKEFORGE_DATA_DIR` | No | File-store directory (default `./.data`; `/tmp/pokeforge-data` on Vercel). |
 | `DEV_AUTH` | No | `1` enables the "Demo local" test login in development only. |
 
@@ -125,7 +131,10 @@ Step-by-step instructions for Neon + AI keys on Vercel: [`docs/GUIA-DESPLIEGUE-V
 
 | Method | Route | Description |
 | --- | --- | --- |
-| `POST` | `/api/generate` | Generates creature + illustration. Validated JSON body. `201 { creation }`. Errors `400/422/429/502/503/504`. |
+| `POST` | `/api/generate` | Generates creature + illustration (optional `reference` photo). Validated JSON body. `201 { creation, editToken }`. Errors `400/422/429/502/503/504`. |
+| `PATCH` | `/api/creations/:id` | Edits name, description, HP, category, ability, moves and flavor. Requires authenticated owner or `x-edit-token` header. `{ creation }`. |
+| `POST` | `/api/creations/:id/variation` | `{ kind: "art" | "sheet" }`: another illustration (same sheet) or another roll (new sheet). Requires owner or `x-edit-token`. |
+| `POST` | `/api/sets/generate` | `{ theme, setName, style, frame }` → 4 creatures sharing style/finish. `201 { set, creations, editTokens }`. |
 | `GET` | `/api/creations?scope=recent\|mine\|liked&limit=12` | Lists creations (private scopes require a session). |
 | `GET` | `/api/creations/:id` | Public detail + `likes`/`liked` for the current viewer. |
 | `GET` | `/api/creations/:id/image[?download=1]` | Illustration binary with `Cache-Control: immutable`. |

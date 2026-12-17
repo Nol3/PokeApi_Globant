@@ -57,7 +57,7 @@ export function ExploreSection({ version, onOpen }: ExploreSectionProps) {
         <div className="max-w-2xl">
           <p className="eyebrow">
             <span className="h-1.5 w-1.5 rounded-full bg-sky-300" aria-hidden />
-            02 — Explorar
+            03 — Explorar
           </p>
           <h2 className="mt-3 font-display text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
             Lo que forja la comunidad

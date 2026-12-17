@@ -1,5 +1,5 @@
 import type { CardFrame, CreatureStyle, PokemonType } from "../../shared/pokemon";
-import type { Creature } from "../../shared/types";
+import type { Creature, ReferenceMeta, SetMeta } from "../../shared/types";
 
 export interface CreationCore {
   id: string;
@@ -16,6 +16,14 @@ export interface CreationCore {
   model: string;
   latencyMs: number;
   imageMime: string;
+  /** Metadatos de la foto de referencia (la foto original nunca se persiste). */
+  reference: ReferenceMeta | null;
+  /** Pertenencia a un set de 4 cartas. */
+  set: SetMeta | null;
+  /** SHA-256 del token de edición para invitados (nunca se expone en la vista). */
+  editTokenHash: string | null;
+  /** Contador de variaciones (sirve también para invalidar la caché de la imagen). */
+  variationSalt: number;
 }
 
 export interface CreationMeta extends CreationCore {
@@ -24,10 +32,35 @@ export interface CreationMeta extends CreationCore {
 }
 
 export interface NewCreationInput
-  extends Omit<CreationCore, "id" | "createdAt" | "imageMime"> {
+  extends Omit<
+    CreationCore,
+    | "id"
+    | "createdAt"
+    | "imageMime"
+    | "reference"
+    | "set"
+    | "editTokenHash"
+    | "variationSalt"
+  > {
   id?: string;
   imageMime?: string;
+  reference?: ReferenceMeta | null;
+  set?: SetMeta | null;
+  editTokenHash?: string | null;
+  variationSalt?: number;
   image: { data: Buffer; mime: string };
+}
+
+export interface UpdateCreationPatch {
+  name?: string;
+  description?: string;
+  creature?: Creature;
+  prompt?: string;
+  provider?: string;
+  model?: string;
+  latencyMs?: number;
+  variationSalt?: number;
+  image?: { data: Buffer; mime: string };
 }
 
 export interface ListOptions {
@@ -46,6 +79,12 @@ export interface CreationStore {
   listRecent(opts?: ListOptions): Promise<CreationMeta[]>;
   listByOwner(ownerId: string, opts?: ListOptions): Promise<CreationMeta[]>;
   listLikedByUser(userId: string, opts?: ListOptions): Promise<CreationMeta[]>;
+  listBySet(setId: string, opts?: ListOptions): Promise<CreationMeta[]>;
+  updateCreation(
+    id: string,
+    patch: UpdateCreationPatch,
+    viewerId?: string | null,
+  ): Promise<CreationMeta | null>;
   /** Devuelve null si la creación no existe. */
   setLike(
     userId: string,

@@ -214,3 +214,14 @@ Step-by-step guide (Spanish): [`GUIA-DESPLIEGUE-VERCEL.md`](GUIA-DESPLIEGUE-VERC
 - `public/sitemap.xml` and `public/llms.txt` updated with the new page.
 
 **Remaining for the user:** both repos are on `main` for Vercel auto-deploy; production checks must be repeated after the deploy (CI run id, deployment status and live markers).
+
+
+---
+
+## Post-audit update — P0/P1 features (17 Dec 2026)
+
+- **Reference photo → creature** (`lib/image-reference.ts`, optional `reference` in `POST /api/generate`): browser-side downscale to 1024 px plus palette and type suggestion; Nano Banana sends the photo as `inline_data`, FLUX.2/demo use its palette. The original photo is never stored.
+- **Card editor and variations** (`PATCH /api/creations/:id`, `POST /api/creations/:id/variation`): edit name, HP, category, ability, both moves and flavor with Zod; owner or guest edit-token authorization (`x-edit-token`, SHA-256 hash in the store); deterministic "another roll" and "another illustration" with URL versioning (`?v=`).
+- **4-card sets** (`lib/sets.ts`, `POST /api/sets/generate`, `/s/[setId]`): theme-driven types, shared style/finish, numbering `001–004`, public page with OG and ZIP export (1260×1760 card PNGs, illustrations, `set.json`, `LEEME.txt`) with a dependency-free ZIP writer (`lib/zip.ts`).
+- **300 DPI print package** (`lib/print-export.ts`, `lib/png-dpi.ts`, `lib/pdf-lite.ts`): bleed PNG 825×1125, trim PNG 750×1050, A4 print sheet with crop marks, card back and guide; `pHYs` 300 DPI metadata verified with Pillow.
+- **Quality:** 73 unit tests across 12 files, `tsc` 0, ESLint 0, 19-route production build and real-browser E2E (photo → generate → edit → variations → print ZIP → 4-card set → set ZIP → set page → 403 without token → mobile no overflow).
