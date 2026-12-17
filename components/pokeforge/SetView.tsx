@@ -20,7 +20,7 @@ interface SetViewProps {
 }
 
 export function SetView({ setId, setName, creations: initial }: SetViewProps) {
-  const { t } = useI18n();
+  const { locale, t } = useI18n();
   const { toast } = useToast();
   const [items, setItems] = useState(initial);
   const [selected, setSelected] = useState<CreationView | null>(null);
@@ -48,7 +48,7 @@ export function SetView({ setId, setName, creations: initial }: SetViewProps) {
     setProgress({ done: 0, total: items.length });
     try {
       const { buildSetZip } = await import("@/lib/set-export");
-      const blob = await buildSetZip(setName, items, (done, total) => setProgress({ done, total }));
+      const blob = await buildSetZip(setName, items, (done, total) => setProgress({ done, total }), locale);
       downloadBlob(blob, `set-${slugify(setName) || "pokeforge"}.zip`);
       toast({
         title: t("Set descargado"),

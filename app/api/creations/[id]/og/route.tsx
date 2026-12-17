@@ -2,6 +2,8 @@ import { ImageResponse } from "next/og";
 import { creationIdSchema } from "@/lib/validation";
 import { getStore } from "@/lib/server/store";
 import { FRAME_META, TYPE_LABEL, TYPE_THEMES } from "@/lib/shared/pokemon";
+import { cardChrome } from "@/lib/card-chrome";
+import { normalizeLocale, translate, type Locale } from "@/lib/i18n/dictionary";
 import type { CreationMeta } from "@/lib/server/store/types";
 
 export const runtime = "nodejs";
@@ -11,7 +13,18 @@ const WIDTH = 1200;
 const HEIGHT = 630;
 const IMMUTABLE = "public, max-age=31536000, immutable";
 
-function fallbackImage(cacheControl: string): Response {
+/** Idioma de la imagen: `?lang=en` manda; si no, cookie `pf_lang`; por defecto español. */
+function resolveLocale(request: Request): Locale {
+  const url = new URL(request.url);
+  const fromQuery = url.searchParams.get("lang");
+  if (fromQuery) return normalizeLocale(fromQuery);
+  const cookieHeader = request.headers.get("cookie") || "";
+  const match = /(?:^|;\s*)pf_lang=([^;]+)/.exec(cookieHeader);
+  return normalizeLocale(match ? decodeURIComponent(match[1]) : null);
+}
+
+function fallbackImage(locale: Locale, cacheControl: string): Response {
+  const chrome = cardChrome(locale);
   return new ImageResponse(
     (
       <div
@@ -31,13 +44,13 @@ function fallbackImage(cacheControl: string): Response {
           POKÉFORGE AI
         </div>
         <div style={{ display: "flex", fontSize: 72, fontWeight: 800, marginTop: 18 }}>
-          Forja criaturas imposibles.
+          {chrome.og.fallbackHeadline}
         </div>
         <div style={{ display: "flex", fontSize: 32, color: "#fcd34d", marginTop: 12 }}>
-          Llévate su carta TCG.
+          {chrome.og.fallbackSub}
         </div>
         <div style={{ display: "flex", fontSize: 24, color: "#cbd5e1", marginTop: 28 }}>
-          IA generativa · Holo interactivo · PNG 1575 × 2200
+          {chrome.og.fallbackLine}
         </div>
       </div>
     ),
@@ -48,18 +61,21 @@ function fallbackImage(cacheControl: string): Response {
 function shareImage(
   creation: CreationMeta,
   image: { data: Buffer; mime: string } | null,
+  locale: Locale,
 ): Response {
+  const chrome = cardChrome(locale);
   const theme = TYPE_THEMES[creation.type];
-  const frameLabel = FRAME_META[creation.frame].label;
-  const typeLabel = TYPE_LABEL[creation.type];
+  const frameLabel = translate(locale, FRAME_META[creation.frame].label);
+  const typeLabel = translate(locale, TYPE_LABEL[creation.type]);
   const name = creation.name.length > 24 ? `${creation.name.slice(0, 23)}…` : creation.name;
   const moves = creation.creature.moves.slice(0, 2);
-  const rarityLabel = creation.creature.rarity.label;
+  const rarityLabel = translate(locale, creation.creature.rarity.label);
   const metaLine = frameLabel === rarityLabel ? frameLabel : `${frameLabel} · ${rarityLabel}`;
   const isRaster =
     image !== null && image.mime.startsWith("image/") && image.mime !== "image/svg+xml";
   const artSrc = isRaster ? `data:${image.mime};base64,${image.data.toString("base64")}` : null;
   const initial = creation.name.trim().charAt(0).toUpperCase() || "?";
+  const abilityLine = `${chrome.og.abilityPrefix} ${creation.creature.ability.name}`;
 
   return new ImageResponse(
     (
@@ -77,18 +93,16 @@ function shareImage(
       >
         <div style={{ display: "flex", flexDirection: "column", flex: 1, paddingRight: 40 }}>
           <div style={{ display: "flex", fontSize: 20, letterSpacing: 4, color: "#fbbf24" }}>
-            POKÉFORGE AI · CARTA TCG
+            {chrome.og.cardEyebrow}
           </div>
           <div style={{ display: "flex", fontSize: 78, fontWeight: 800, lineHeight: 1.05, marginTop: 14 }}>
             {name}
           </div>
           <div style={{ display: "flex", fontSize: 30, color: "#fcd34d", marginTop: 14 }}>
-            {`${typeLabel} · ${frameLabel} · ${creation.creature.hp} PS`}
+            {`${typeLabel} · ${frameLabel} · ${creation.creature.hp} ${chrome.hp}`}
           </div>
           <div style={{ display: "flex", flexDirection: "column", marginTop: 26 }}>
-            <div style={{ display: "flex", fontSize: 23, color: "#cbd5e1" }}>
-              {`Habilidad: ${creation.creature.ability.name}`}
-            </div>
+            <div style={{ display: "flex", fontSize: 23, color: "#cbd5e1" }}>{abilityLine}</div>
             {moves.map((move) => (
               <div
                 key={move.name}
@@ -110,7 +124,7 @@ function shareImage(
                 fontWeight: 700,
               }}
             >
-              Crea tu carta gratis
+              {chrome.og.cta}
             </div>
             <div style={{ display: "flex", fontSize: 22, color: "#ffffff", marginLeft: 20 }}>
               poke-api-9egb.vercel.app
@@ -146,7 +160,7 @@ function shareImage(
                 {name}
               </div>
               <div style={{ display: "flex", fontSize: 16, fontWeight: 700, color: theme.deep }}>
-                {`PS ${creation.creature.hp}`}
+                {`${chrome.hp} ${creation.creature.hp}`}
               </div>
             </div>
             {artSrc ? (
@@ -180,7 +194,7 @@ function shareImage(
               {metaLine}
             </div>
             <div style={{ display: "flex", fontSize: 19, fontWeight: 700, color: "#0f172a", marginTop: 6 }}>
-              {`Habilidad: ${creation.creature.ability.name}`}
+              {abilityLine}
             </div>
             {moves.map((move) => (
               <div
@@ -192,7 +206,7 @@ function shareImage(
               </div>
             ))}
             <div style={{ display: "flex", fontSize: 12, color: "#64748b", marginTop: "auto" }}>
-              {`PFX · Ilus. PokéForge AI`}
+              {chrome.og.illustrator}
             </div>
           </div>
         </div>
@@ -202,20 +216,21 @@ function shareImage(
   );
 }
 
-export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
+export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
+  const locale = resolveLocale(request);
   try {
     const { id } = await params;
     const parsed = creationIdSchema.safeParse(id);
-    if (!parsed.success) return fallbackImage("public, max-age=60");
+    if (!parsed.success) return fallbackImage(locale, "public, max-age=60");
 
     const store = getStore();
     const creation = await store.getCreation(parsed.data);
-    if (!creation) return fallbackImage("public, max-age=300");
+    if (!creation) return fallbackImage(locale, "public, max-age=300");
     const image = await store.getImage(parsed.data).catch(() => null);
 
-    return shareImage(creation, image);
+    return shareImage(creation, image, locale);
   } catch (error) {
     console.error("[og] no se pudo renderizar la imagen social", error);
-    return fallbackImage("public, max-age=60");
+    return fallbackImage(locale, "public, max-age=60");
   }
 }

@@ -236,3 +236,14 @@ Step-by-step guide (Spanish): [`GUIA-DESPLIEGUE-VERCEL.md`](GUIA-DESPLIEGUE-VERC
 - **Public profile, remix & card back** (`app/u/[ownerId]`, `app/remix/[id]`, `app/dorso`, `components/pokeforge/{ProfileView,CardBackView}.tsx`): profile with OG and stats; remix that prefills the studio from samples or real creations; reusable card back (`renderCardBackCanvas`) downloadable as 300 DPI PNG (750×1050, `pHYs` verified with Pillow, distinct ES/EN output).
 - **Store:** new `source` and `owner_name` columns with idempotent PostgreSQL migration and defaults in the file store.
 - **Quality:** 86 tests across 15 files, 23 production routes, `tsc` 0, ESLint 0; real-browser E2E: ES→EN→ES switch, odds and idempotent pack opening, missions 1/6→3/6, guest-token edit (200), `/u/123456` profile with canonical and OG, 404 for guest profiles, sample and real remix, 300 DPI card back download in both languages, 4-card set and mobile no-overflow, zero console errors.
+
+
+---
+
+## Third iteration — bilingual chrome, pack animation, PWA & activation (17 Dec 2026)
+
+- **Bilingual card chrome & OG** (`lib/card-chrome.ts`, `TcgCard`, `lib/card-render.ts`, `lib/{print-export,set-export}.ts`, OG route, `public/og-image-en.jpg`): `HP`, `Ability`, `Weakness`, `Retreat`, rarity and illustrator follow the active language in DOM, canvas export, set ZIP, print package and dynamic OG (`?lang=en` or cookie); `/c`, `/s`, `/u` metadata append `?lang`. A matching English 1200×630 static OG image was composed from two rendered cards.
+- **Pack opening animation** (`DailySection.tsx`, `globals.css`): animated sealed pack (minimum 1.4 s before reveal), 3D card reveal, sparkles and rarity badge; `prefers-reduced-motion` disables animations without altering the flow.
+- **Installable PWA** (`app/manifest.ts`, `public/sw.js`, `ServiceWorkerRegister.tsx`, `public/icons/*`, `next.config.js` headers): standalone manifest with 192/512/maskable/apple icons and shortcuts; service worker with static precache, network-first navigation caching and a bilingual offline page; APIs never cached.
+- **Activation & verification** (`scripts/activate-vercel.mjs`, `scripts/verify-production.mjs`, `.env.activation.example`, `docs/ACTIVACION-VERCEL.md`): env validation plus real PostgreSQL check, Vercel API env upsert with redeploy polling, and a durability verifier (cross-instance reads, token edit, pack re-reads, missions, OG); local smoke 21/21.
+- **Quality:** 89 tests across 16 files, 24 routes, `tsc` 0, ESLint 0; E2E: ES/EN chrome in DOM and PNG export, OG differs by query and cookie, animated opening (1.56 s, `pf-pack-reveal`), reduced-motion, active SW, offline `/` and `/dorso`, mobile 390 no overflow.

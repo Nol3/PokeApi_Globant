@@ -27,6 +27,9 @@ Now: a creation studio with server-side AI (`FLUX.2` / `Nano Banana`), a determi
 | **Spanish / English** | Language switcher in the header (cookie `pf_lang`): UI, metadata, Open Graph, JSON-LD and structured data in ES or EN, with the right `<html lang>`. The "Surprise me" button follows the language too. |
 | **Daily pack & missions** | One pack per day per creator (account or guest cookie `pf_actor`): random rarity with **public odds** (55% common, 25% rare, 15% epic, 5% legendary), the card saved to the collection and 6 collection missions with progress bars. |
 | **Public profile, remix & card back** | Public profile `/u/[ownerId]` with stats, OG and grid; "Remix" any card (`/remix/[id]` prefills the studio with type, style and finish); `/dorso` page with the official card back downloadable as a 300 DPI PNG. |
+| **Bilingual card chrome** | Fixed card labels (`PS`/`HP`, `Habilidad`/`Ability`, `Debilidad`/`Weakness`, `Retirada`/`Retreat`, rarity) follow the active language in the DOM card, canvas PNG export, set ZIP, print package and dynamic OG (`?lang=en`). The static home OG also ships an English version (`/og-image-en.jpg`). |
+| **Installable PWA** | Manifest (`/manifest.webmanifest`) in `standalone` mode, 192/512/maskable/apple-touch icons, shortcuts to "Daily pack" and "Forge", service worker caching static assets with a bilingual offline page; APIs are never cached. |
+| **Activation & verification** | `node scripts/activate-vercel.mjs --check` validates and tests PostgreSQL; `--push` uploads env vars to Vercel and redeploys; `node scripts/verify-production.mjs` verifies cross-instance durability (health, generation, editing, pack and missions). Guide: `docs/ACTIVACION-VERCEL.md`. |
 | **Creature engine** | HP, category, height, weight, Pokédex number, ability, 2 attacks (cost, damage, description), weakness, retreat cost and flavor text — all **deterministic** from the form values. |
 | **AI illustration** | Server-side `ImageProvider` adapter with `FLUX.2` (Black Forest Labs) → `Nano Banana` (Gemini) → `demo` (procedural SVG) priority. Enriched, sanitized English prompt, visible in the UI. |
 | **TCG card** | One component with container queries (`cqw`) that scales from thumbnail to 420 px. Four finishes: Classic Holo, Illustration Rare, Special Art (full-bleed) and Gold Secret. 3D tilt and holo glare follow the pointer. |
@@ -43,7 +46,7 @@ Now: a creation studio with server-side AI (`FLUX.2` / `Nano Banana`), a determi
 - **Zod 4** (shared client/server validation) · **lucide-react**
 - **PostgreSQL** (`pg`, idempotent schema bootstrap) or a local file store
 - **FLUX.2** (BFL API) and **Gemini / Nano Banana** via native `fetch`; no heavy SDKs
-- **Vitest 5** (86 unit tests) · ESLint 9 (flat config) · `tsc --noEmit`
+- **Vitest 5** (89 unit tests) · ESLint 9 (flat config) · `tsc --noEmit`
 
 ## Architecture
 
@@ -73,7 +76,7 @@ lib/
     store/                      CreationStore: file and PostgreSQL implementations
     image/                      ImageProvider: flux2, nano-banana, demo, selector
     rate-limit.ts / http.ts / view.ts
-tests/                          86 unit tests (Vitest)
+tests/                          89 unit tests (Vitest)
 docs/                           Transformation report (EN/ES) and Vercel deployment guide (ES)
 ```
 
@@ -108,7 +111,7 @@ npm run build       # production build
 npm run start       # production server
 npm run lint        # ESLint (flat config, Next 16)
 npm run typecheck   # tsc --noEmit
-npm test            # Vitest (86 tests)
+npm test            # Vitest (89 tests)
 ```
 
 ## Environment variables

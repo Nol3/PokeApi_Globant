@@ -233,3 +233,14 @@ Tras la auditoría competitiva se implementaron y verificaron en local:
 - **Perfil público, remix y dorso** (`app/u/[ownerId]`, `app/remix/[id]`, `app/dorso`, `components/pokeforge/{ProfileView,CardBackView}.tsx`): perfil con OG y estadísticas; remix que precarga el estudio desde ejemplos o creaciones reales; dorso reutilizable (`renderCardBackCanvas`) descargable en PNG 300 DPI (750×1050, `pHYs` verificado con Pillow, versión ES/EN distinta).
 - **Almacén:** nuevas columnas `source` y `owner_name` con migración idempotente en PostgreSQL y valores por defecto en el almacén de ficheros.
 - **Calidad:** 86 tests en 15 archivos, 23 rutas de producción, `tsc` 0, ESLint 0; E2E real: cambio ES→EN→ES, odds y apertura idempotente del sobre, misiones 1/6→3/6, edición con token de invitado (200), perfil `/u/123456` con canonical y OG, 404 en perfiles de invitado, remix de ejemplo y real, descarga de dorso 300 DPI en ambos idiomas, set de 4 y móvil sin overflow, sin errores de consola.
+
+
+---
+
+## Tercera iteración — chrome bilingüe, animación del sobre, PWA y activación (17 dic 2026)
+
+- **Chrome de carta bilingüe y OG** (`lib/card-chrome.ts`, `TcgCard`, `lib/card-render.ts`, `lib/{print-export,set-export}.ts`, `app/api/creations/[id]/og/route.tsx`, `public/og-image-en.jpg`): `HP`, `Ability`, `Weakness`, `Retreat`, rareza e ilustrador se dibujan en el idioma activo en DOM, canvas, ZIP de set, impresión y OG dinámico (`?lang=en` o cookie); metadatos `/c`, `/s`, `/u` añaden `?lang`.
+- **Animación del sobre** (`DailySection.tsx`, `globals.css`): sobre sellado animado (mínimo 1,4 s antes de revelar), revelación 3D, destellos y etiqueta de rareza; `prefers-reduced-motion` desactiva animaciones sin cambiar el flujo.
+- **PWA instalable** (`app/manifest.ts`, `public/sw.js`, `components/pokeforge/ServiceWorkerRegister.tsx`, `public/icons/*`, cabeceras en `next.config.js`): manifest standalone con iconos 192/512/maskable/apple y atajos; service worker con precaché estático, navegación network-first con copia de respaldo y página offline bilingüe; APIs excluidas de caché.
+- **Activación y verificación** (`scripts/activate-vercel.mjs`, `scripts/verify-production.mjs`, `.env.activation.example`, `docs/ACTIVACION-VERCEL.md`): comprobación de entorno y conexión a PostgreSQL, subida de variables por API de Vercel con redespliegue y espera, y verificación de durabilidad entre instancias; smoke local 21/21.
+- **Calidad:** 89 tests en 16 archivos, 24 rutas, `tsc` 0, ESLint 0; E2E: chrome ES/EN en DOM y PNG, OG ES≠EN por query y por cookie, apertura animada (1,56 s, `pf-pack-reveal`), reduced-motion, SW activo, offline en `/` y `/dorso`, móvil 390 sin overflow.

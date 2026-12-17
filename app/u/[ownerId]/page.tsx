@@ -37,7 +37,7 @@ export async function generateMetadata({ params }: ProfilePageProps): Promise<Me
         : "{name} ha forjado {count} criaturas originales en PokéForge AI. Descubre su galería pública de cartas TCG.",
       { name, count: list.length },
     );
-    const imageUrl = `/api/creations/${list[0].id}/og`;
+    const imageUrl = `/api/creations/${list[0].id}/og?lang=${locale}`;
     return {
       title,
       description,

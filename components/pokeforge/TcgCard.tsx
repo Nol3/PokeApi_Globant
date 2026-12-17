@@ -2,9 +2,11 @@
 
 import { useRef, type CSSProperties, type PointerEvent } from "react";
 import { Star } from "lucide-react";
+import { cardChrome } from "@/lib/card-chrome";
 import { cn } from "@/lib/utils";
 import { TYPE_THEMES, type PokemonType } from "@/lib/shared/pokemon";
 import type { CreationView } from "@/lib/shared/types";
+import { useI18n } from "./I18nProvider";
 import { TypeIcon } from "./icons";
 
 export function EnergyOrb({
@@ -64,6 +66,8 @@ export function TcgCard({
   className,
   imageClassName,
 }: TcgCardProps) {
+  const { locale, t } = useI18n();
+  const chrome = cardChrome(locale);
   const sceneRef = useRef<HTMLDivElement>(null);
   const theme = TYPE_THEMES[creation.type];
   const creature = creation.creature;
@@ -128,7 +132,7 @@ export function TcgCard({
             src={imageSrc}
             srcSet={showcaseSrcSet}
             sizes={showcaseSrcSet ? (imageSizes ?? "(min-width: 1024px) 460px, (min-width: 640px) 60vw, 85vw") : undefined}
-            alt={decorative ? "" : `Ilustración de ${creation.name}, criatura de tipo ${theme.label}`}
+            alt={decorative ? "" : chrome.illustrationAlt(creation.name, t(theme.label))}
             loading={priority ? "eager" : "lazy"}
             fetchPriority={priority ? "high" : "auto"}
             draggable={false}
@@ -140,7 +144,7 @@ export function TcgCard({
         <div className="tcg-header">
           <h3 className="tcg-name">{creation.name}</h3>
           <div className="tcg-hp">
-            <span className="tcg-hp-label">PS</span>
+            <span className="tcg-hp-label">{chrome.hp}</span>
             <span className="tcg-hp-value">{creature.hp}</span>
             <EnergyOrb type={creation.type} size="hp" />
           </div>
@@ -155,13 +159,13 @@ export function TcgCard({
                   <Star key={index} fill="currentColor" strokeWidth={0} />
                 ))}
               </span>
-              {creature.rarity.label}
+              {t(creature.rarity.label)}
             </span>
           </div>
 
           <div className="tcg-ability">
             <div>
-              <span className="tcg-tag">Habilidad</span>
+              <span className="tcg-tag">{chrome.ability}</span>
               <span className="tcg-ability-name">{creature.ability.name}</span>
             </div>
             <p className="tcg-ability-desc">{creature.ability.description}</p>
@@ -188,12 +192,12 @@ export function TcgCard({
 
           <div className="tcg-stats">
             <span className="tcg-stat">
-              Debilidad
+              {chrome.weakness}
               <EnergyOrb type={creature.weakness.type} size="sm" />
               <strong>{creature.weakness.multiplier}</strong>
             </span>
             <span className="tcg-stat">
-              Retirada
+              {chrome.retreat}
               <span className="tcg-move-cost">
                 {Array.from({ length: creature.retreat }).map((_, index) => (
                   <EnergyOrb key={index} type="normal" size="sm" />
@@ -205,7 +209,7 @@ export function TcgCard({
           <p className="tcg-flavor">{creature.flavor}</p>
           <div className="tcg-colophon">
             <span>{creature.setCode}</span>
-            <span>Illus. PokéForge AI</span>
+            <span>{chrome.illustrator}</span>
           </div>
         </div>
 

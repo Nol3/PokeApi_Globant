@@ -10,7 +10,9 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "verify:prod": "node scripts/verify-production.mjs",
+    "activate:check": "node scripts/activate-vercel.mjs --check"
   },
   "dependencies": {
     "@auth/core": "0.34.3",

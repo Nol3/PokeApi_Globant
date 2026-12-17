@@ -2,6 +2,7 @@ import { renderCreationCardPng } from "./card-render";
 import { extensionFromMime, slugify } from "./download";
 import { zipBlob, type ZipEntry } from "./zip";
 import type { CreationView } from "./shared/types";
+import type { Locale } from "./i18n/dictionary";
 
 async function fetchArtwork(creation: CreationView): Promise<{ bytes: Uint8Array; ext: string }> {
   const source = creation.imageDataUrl ?? creation.imageUrl;
@@ -20,6 +21,7 @@ export async function buildSetZip(
   setName: string,
   creations: CreationView[],
   onProgress?: (done: number, total: number) => void,
+  locale: Locale = "es",
 ): Promise<Blob> {
   const ordered = [...creations].sort((a, b) => (a.set?.index ?? 0) - (b.set?.index ?? 0));
   if (ordered.length === 0) throw new Error("El set no tiene cartas que exportar.");
@@ -38,7 +40,7 @@ export async function buildSetZip(
     const creation = ordered[index];
     const number = String(index + 1).padStart(3, "0");
     const slug = slugify(creation.name) || `carta-${number}`;
-    const png = await renderCreationCardPng(creation, { scale: 2 });
+    const png = await renderCreationCardPng(creation, { scale: 2, locale });
     entries.push({
       name: `cartas/${number}-${slug}.png`,
       data: new Uint8Array(await png.arrayBuffer()),

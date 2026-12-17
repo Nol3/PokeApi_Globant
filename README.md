@@ -29,6 +29,9 @@ Ahora: un estudio de creación con IA en servidor (`FLUX.2` / `Nano Banana`), un
 | **Español / English** | Selector de idioma en la cabecera (cookie `pf_lang`): interfaz, metadatos, Open Graph, JSON-LD y datos estructurados en ES o EN, con `<html lang>` correcto. El botón «Sorpréndeme» también cambia de idioma. |
 | **Sobre diario y misiones** | Un sobre al día por creador (cuenta o cookie de invitado `pf_actor`): rareza aleatoria con **probabilidades públicas** (55 % común, 25 % rara, 15 % épica, 5 % legendaria), carta guardada en la colección y 6 misiones de colección con barras de progreso. |
 | **Perfil público, remix y dorso** | Perfil público `/u/[ownerId]` con estadísticas, OG y grid; «Remixar» cualquier carta (`/remix/[id]` precarga el estudio con tipo, estilo y acabado); página `/dorso` con el dorso oficial descargable en PNG 300 DPI. |
+| **Chrome de carta bilingüe** | Las etiquetas fijas de la carta (`PS`/`HP`, `Habilidad`/`Ability`, `Debilidad`/`Weakness`, `Retirada`/`Retreat`, rareza) cambian con el idioma en la carta DOM, el export PNG de canvas, el ZIP de set, el paquete de impresión y el OG dinámico (`?lang=en`). El OG estático de portada tiene versión inglesa (`/og-image-en.jpg`). |
+| **PWA instalable** | Manifest (`/manifest.webmanifest`) en modo `standalone`, iconos 192/512/maskable/apple-touch, atajos a «Sobre diario» y «Forjar», service worker con caché de estáticos y página sin conexión bilingüe; las APIs nunca se cachean. |
+| **Activación y verificación** | `node scripts/activate-vercel.mjs --check` valida y prueba PostgreSQL; `--push` sube las variables a Vercel y redespliega; `node scripts/verify-production.mjs` comprueba durabilidad entre instancias (salud, generación, edición, sobre y misiones). Guía: `docs/ACTIVACION-VERCEL.md`. |
 | **Motor de criatura** | HP, categoría, altura, peso, nº de Pokédex, habilidad, 2 ataques (coste, daño y descripción), debilidad, coste de retirada y flavor **deterministas** a partir de los datos del formulario. |
 | **Ilustración con IA** | Adaptador `ImageProvider` en servidor con prioridad `FLUX.2` (Black Forest Labs) → `Nano Banana` (Gemini) → `demo` (SVG procedural). Prompt enriquecido en inglés, saneado y visible en la UI. |
 | **Carta TCG** | Componente único con container queries (`cqw`) que escala de miniatura a 420 px. Cuatro acabados: Holo Clásica, Ilustración Rara, Arte Especial (a sangre) y Secreta Dorada. Tilt 3D y brillo holo que siguen al puntero. |
@@ -45,7 +48,7 @@ Ahora: un estudio de creación con IA en servidor (`FLUX.2` / `Nano Banana`), un
 - **Zod 4** (validación compartida cliente/servidor) · **lucide-react**
 - **PostgreSQL** (`pg`, esquema creado de forma idempotente) o almacén de ficheros local
 - **FLUX.2** (BFL API) y **Gemini / Nano Banana** vía `fetch` nativo; sin SDKs pesados
-- **Vitest 5** (86 tests unitarios) · ESLint 9 (flat config) · `tsc --noEmit`
+- **Vitest 5** (89 tests unitarios) · ESLint 9 (flat config) · `tsc --noEmit`
 
 ## Arquitectura
 
@@ -75,7 +78,7 @@ lib/
     store/                      CreationStore: implementación fichero + PostgreSQL
     image/                      ImageProvider: flux2, nano-banana, demo, selector
     rate-limit.ts / http.ts / view.ts
-tests/                          86 tests unitarios (Vitest)
+tests/                          89 tests unitarios (Vitest)
 docs/INFORME-TRANSFORMACION.md  Auditoría, análisis competitivo, plan por fases
 ```
 
@@ -110,7 +113,7 @@ npm run build       # build de producción
 npm run start       # servidor de producción
 npm run lint        # ESLint (flat config, Next 16)
 npm run typecheck   # tsc --noEmit
-npm test            # Vitest (86 tests)
+npm test            # Vitest (89 tests)
 ```
 
 ## Variables de entorno

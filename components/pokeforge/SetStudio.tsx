@@ -40,7 +40,7 @@ const EXAMPLES = [
 ];
 
 export function SetStudio({ onOpen, onCreated }: SetStudioProps) {
-  const { t } = useI18n();
+  const { locale, t } = useI18n();
   const { toast } = useToast();
   const [theme, setTheme] = useState("");
   const [setName, setSetName] = useState("");
@@ -108,8 +108,11 @@ export function SetStudio({ onOpen, onCreated }: SetStudioProps) {
     setProgress({ done: 0, total: result.creations.length });
     try {
       const { buildSetZip } = await import("@/lib/set-export");
-      const blob = await buildSetZip(result.set.name, result.creations, (done, total) =>
-        setProgress({ done, total }),
+      const blob = await buildSetZip(
+        result.set.name,
+        result.creations,
+        (done, total) => setProgress({ done, total }),
+        locale,
       );
       downloadBlob(blob, `set-${slugify(result.set.name) || "pokeforge"}.zip`);
       toast({

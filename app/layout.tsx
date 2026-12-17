@@ -18,6 +18,7 @@ const siteUrl = (process.env.NEXTAUTH_URL || "https://poke-api-9egb.vercel.app")
 export async function generateMetadata(): Promise<Metadata> {
   const locale = await getLocale();
   const meta = SITE_META[locale];
+  const ogImage = locale === "en" ? "/og-image-en.jpg" : "/og-image.jpg";
   return {
     metadataBase: new URL(siteUrl),
     title: {
@@ -30,6 +31,13 @@ export async function generateMetadata(): Promise<Metadata> {
     category: "games",
     creator: "Alejandro Cárdenas Parejo",
     alternates: { canonical: "/" },
+    manifest: "/manifest.webmanifest",
+    appleWebApp: { capable: true, title: "PokéForge", statusBarStyle: "black-translucent" },
+    icons: {
+      icon: [{ url: "/icon.svg", type: "image/svg+xml" }],
+      apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+    },
+    formatDetection: { telephone: false },
     openGraph: {
       title: meta.ogTitle,
       description: meta.ogDescription,
@@ -39,7 +47,7 @@ export async function generateMetadata(): Promise<Metadata> {
       url: siteUrl,
       images: [
         {
-          url: "/og-image.jpg",
+          url: ogImage,
           width: 1200,
           height: 630,
           alt: meta.ogTitle,
@@ -50,7 +58,7 @@ export async function generateMetadata(): Promise<Metadata> {
       card: "summary_large_image",
       title: meta.twitterTitle,
       description: meta.twitterDescription,
-      images: ["/og-image.jpg"],
+      images: [ogImage],
     },
   };
 }

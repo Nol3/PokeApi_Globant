@@ -104,7 +104,7 @@ export function CreationActions({
     setCardPending(true);
     try {
       const { renderCreationCardPng } = await import("@/lib/card-render");
-      const blob = await renderCreationCardPng(creation, { scale: 2.5 });
+      const blob = await renderCreationCardPng(creation, { scale: 2.5, locale });
       downloadBlob(blob, `${slugify(creation.name) || "criatura"}-carta-tcg.png`);
       toast({
         title: t("Carta descargada"),

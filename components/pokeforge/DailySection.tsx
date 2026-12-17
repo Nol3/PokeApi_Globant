@@ -1,11 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { CheckCircle2, Gift, Loader2, PackageOpen, Sparkles, Star, Target } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { FRAME_META, type CardFrame } from "@/lib/shared/pokemon";
 import type { CreationView } from "@/lib/shared/types";
-import { packTierById, type PackTierId } from "@/lib/pack";
+import { PACK_ODDS, packTierById, type PackTierId } from "@/lib/pack";
 import { MISSION_DEFS } from "@/lib/missions";
 import { rememberEditToken } from "@/lib/edit-tokens";
 import { useI18n } from "./I18nProvider";
@@ -46,9 +46,11 @@ export function DailySection({ version, onOpen, onOpened }: DailySectionProps) {
   const [missions, setMissions] = useState<MissionItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [opening, setOpening] = useState(false);
+  const [phase, setPhase] = useState<"idle" | "opening" | "revealing">("idle");
+  const revealTimer = useRef<number | null>(null);
   const [reveal, setReveal] = useState<CreationView | null>(null);
   const [openedNow, setOpenedNow] = useState(false);
+  const opening = phase === "opening";
 
   const load = useCallback(async () => {
     try {
@@ -77,21 +79,32 @@ export function DailySection({ version, onOpen, onOpened }: DailySectionProps) {
     void load();
   }, [load, version]);
 
+  useEffect(
+    () => () => {
+      if (revealTimer.current) window.clearTimeout(revealTimer.current);
+    },
+    [],
+  );
+
   const tierLabel = (id: string) => {
     const tier = packTierById(id);
     return locale === "en" ? tier.labelEn : tier.label;
   };
 
   const handleOpen = async () => {
-    if (opening || !pack || pack.openedToday) return;
-    setOpening(true);
+    if (phase !== "idle" || !pack || pack.openedToday) return;
+    setPhase("opening");
     setLoadError(null);
     try {
-      const response = await fetch("/api/pack", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: "{}",
-      });
+      // Mantén al menos 1,4 s la animación de apertura para que la revelación se sienta deliberada.
+      const [response] = await Promise.all([
+        fetch("/api/pack", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: "{}",
+        }),
+        new Promise<void>((resolve) => window.setTimeout(resolve, 1400)),
+      ]);
       const data = (await response.json().catch(() => ({}))) as {
         alreadyOpened?: boolean;
         creation?: CreationView;
@@ -109,6 +122,9 @@ export function DailySection({ version, onOpen, onOpened }: DailySectionProps) {
       setReveal(data.creation);
       setOpenedNow(true);
       onOpened();
+      setPhase("revealing");
+      if (revealTimer.current) window.clearTimeout(revealTimer.current);
+      revealTimer.current = window.setTimeout(() => setPhase("idle"), 1700);
       toast({
         title: t("¡Sobre abierto!"),
         description:
@@ -123,13 +139,15 @@ export function DailySection({ version, onOpen, onOpened }: DailySectionProps) {
     } catch (error) {
       const message = error instanceof Error ? error.message : t("Inténtalo de nuevo.");
       setLoadError(message);
+      setPhase("idle");
       toast({ title: t("No se pudo abrir el sobre"), description: message, variant: "error" });
-    } finally {
-      setOpening(false);
     }
   };
 
   const showcase = reveal ?? pack?.creation ?? null;
+  const showcaseTier = showcase
+    ? PACK_ODDS.find((odd) => odd.frame === showcase.frame) ?? null
+    : null;
   const completed = missions.filter((mission) => mission.done).length;
 
   return (
@@ -194,16 +212,46 @@ export function DailySection({ version, onOpen, onOpened }: DailySectionProps) {
           <div className="mt-5">
             {showcase ? (
               <div className="flex flex-col items-center gap-3">
-                <div className="animate-fade-up w-full max-w-[220px]">
-                  <button
-                    type="button"
-                    onClick={() => showcase && onOpen(showcase)}
-                    className="block w-full cursor-pointer text-left"
-                    aria-label={t("Abrir la carta {name}", { name: showcase.name })}
-                    data-testid="pack-card"
+                {showcaseTier ? (
+                  <p className="flex items-center justify-center gap-1.5 text-xs font-semibold text-amber-200" data-testid="pack-rarity">
+                    {tierLabel(showcaseTier.id)}
+                    <span className="text-amber-300" aria-hidden>
+                      {"★".repeat(showcaseTier.stars)}
+                    </span>
+                  </p>
+                ) : null}
+                <div className="relative w-full max-w-[220px]">
+                  {openedNow ? (
+                    <div className="pointer-events-none absolute inset-0" aria-hidden>
+                      {Array.from({ length: 12 }).map((_, index) => (
+                        <span
+                          key={index}
+                          className="pack-spark"
+                          style={
+                            {
+                              "--a": `${index * 30}deg`,
+                              "--d": `${(index % 4) * 0.06}s`,
+                            } as CSSProperties
+                          }
+                        />
+                      ))}
+                    </div>
+                  ) : null}
+                  <div
+                    className={cn("relative w-full", openedNow && "pack-reveal")}
+                    data-testid="pack-reveal"
+                    data-frame={showcase.frame}
                   >
-                    <TcgCard creation={showcase} decorative />
-                  </button>
+                    <button
+                      type="button"
+                      onClick={() => showcase && onOpen(showcase)}
+                      className="block w-full cursor-pointer text-left"
+                      aria-label={t("Abrir la carta {name}", { name: showcase.name })}
+                      data-testid="pack-card"
+                    >
+                      <TcgCard creation={showcase} decorative />
+                    </button>
+                  </div>
                 </div>
                 <p className="text-center text-xs text-slate-400">
                   {openedNow
@@ -223,19 +271,43 @@ export function DailySection({ version, onOpen, onOpened }: DailySectionProps) {
                   </button>
                 </div>
               </div>
+            ) : opening ? (
+              <div className="flex flex-col items-center gap-3" data-testid="pack-opening">
+                <div className="w-full max-w-[190px]" aria-hidden>
+                  <div className="pack-box relative aspect-[63/88] w-full">
+                    <div className="absolute inset-0 rounded-[7%] bg-gradient-to-br from-amber-300 via-rose-400 to-violet-500 p-[5%] shadow-2xl shadow-fuchsia-900/50">
+                      <div className="relative flex h-full w-full flex-col items-center justify-center overflow-hidden rounded-[5%] bg-[radial-gradient(120%_80%_at_20%_10%,#2a2458_0%,#141033_45%,#070b1a_100%)]">
+                        <div className="absolute inset-x-[8%] top-[4%] h-[2px] rounded-full bg-white/25" />
+                        <div className="absolute inset-x-[8%] bottom-[4%] h-[2px] rounded-full bg-white/25" />
+                        <div className="flex aspect-square w-[30%] rotate-45 items-center justify-center rounded-[22%] bg-gradient-to-br from-amber-200 via-rose-400 to-violet-400 shadow-lg">
+                          <Sparkles className="-rotate-45 text-white" size={26} />
+                        </div>
+                        <p className="mt-[9%] font-display text-lg font-extrabold tracking-tight text-white">
+                          Poké<span className="text-rose-300">Forge</span>
+                        </p>
+                        <p className="mt-0.5 text-[9px] uppercase tracking-[0.2em] text-amber-200/80">
+                          {t("Sobre diario")}
+                        </p>
+                        <div className="animate-shimmer absolute inset-0 bg-[linear-gradient(110deg,transparent_30%,rgba(255,255,255,0.22)_48%,transparent_66%)]" />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <p
+                  className="max-w-xs text-center text-xs leading-relaxed text-slate-300"
+                  role="status"
+                  aria-live="polite"
+                >
+                  {t("Abriendo el sobre: la suerte está eligiendo tu rareza…")}
+                </p>
+              </div>
             ) : (
               <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-white/10 bg-white/[0.015] px-4 py-8 text-center">
                 <span className="flex h-11 w-11 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.04] text-sky-200">
-                  {opening ? (
-                    <Loader2 size={20} className="animate-spin" aria-hidden />
-                  ) : (
-                    <PackageOpen size={20} aria-hidden />
-                  )}
+                  <PackageOpen size={20} aria-hidden />
                 </span>
                 <p className="mt-3 max-w-xs text-xs leading-relaxed text-slate-400">
-                  {opening
-                    ? t("Abriendo el sobre: la suerte está eligiendo tu rareza…")
-                    : t("Pulsa el botón para descubrir la criatura que te ha tocado hoy.")}
+                  {t("Pulsa el botón para descubrir la criatura que te ha tocado hoy.")}
                 </p>
               </div>
             )}
@@ -245,7 +317,7 @@ export function DailySection({ version, onOpen, onOpened }: DailySectionProps) {
             type="button"
             data-testid="open-pack"
             onClick={handleOpen}
-            disabled={opening || loading || !pack || pack.openedToday}
+            disabled={phase !== "idle" || loading || !pack || pack.openedToday}
             className={cn(
               "mt-4 w-full py-3",
               pack?.openedToday ? "btn-ghost cursor-not-allowed opacity-60" : "btn-primary",

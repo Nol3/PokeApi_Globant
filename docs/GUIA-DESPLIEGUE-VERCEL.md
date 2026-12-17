@@ -1,5 +1,7 @@
 # Guía paso a paso: Neon + API keys en Vercel
 
+> **Atajo automatizado:** rellena `.env.activation` y ejecuta `node scripts/activate-vercel.mjs --check` y `--push`; después `node scripts/verify-production.mjs`. Pasos detallados en [ACTIVACION-VERCEL.md](./ACTIVACION-VERCEL.md).
+
 Esta guía deja la app de PokéForge en producción con **ilustraciones de IA reales** y **colección persistente**. Son unos 10 minutos en total y no hace falta tocar código.
 
 > **Antes de empezar:** la app ya funciona en modo demo (sin claves). El despliegue actual expone su estado en `https://poke-api-9egb.vercel.app/api/health`. Al terminar esta guía debe devolver `"demoMode": false` y `"persistenceDurable": true`.

@@ -190,7 +190,7 @@ export async function buildPrintPackage(
 ): Promise<PrintPackage> {
   await document.fonts?.ready;
   const slug = slugify(creation.name) || "criatura";
-  const cardBlob = await renderCreationCardPng(creation, { scale: 2.5 });
+  const cardBlob = await renderCreationCardPng(creation, { scale: 2.5, locale });
   const card = await loadDrawable(cardBlob);
 
   // 1) Versión con sangrado: 825×1125 px (2,75×3,75 in a 300 ppp), cubriendo toda la superficie.

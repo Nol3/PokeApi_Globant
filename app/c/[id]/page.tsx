@@ -37,7 +37,7 @@ export async function generateMetadata({ params }: SharedPageProps): Promise<Met
         description: creation.description,
       },
     ).slice(0, 180);
-    const imageUrl = `/api/creations/${creation.id}/og`;
+    const imageUrl = `/api/creations/${creation.id}/og?lang=${locale}`;
     return {
       title,
       description,

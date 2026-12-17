@@ -1,4 +1,6 @@
 import { FRAME_META, TYPE_THEMES } from "./shared/pokemon";
+import { cardChrome } from "./card-chrome";
+import { translate, type Locale } from "./i18n/dictionary";
 import type { CreationView } from "./shared/types";
 
 /**
@@ -19,6 +21,8 @@ export interface RenderCardOptions {
   scale?: number;
   displayFont?: string;
   bodyFont?: string;
+  /** Idioma de las etiquetas fijas de la carta (PS/Habilidad/Debilidad/Retirada). */
+  locale?: Locale;
 }
 
 function hexToRgb(hex: string): [number, number, number] {
@@ -217,6 +221,9 @@ export async function renderCreationCardPng(
   options: RenderCardOptions = {},
 ): Promise<Blob> {
   const scale = options.scale ?? 2.5;
+  const locale = options.locale ?? "es";
+  const chrome = cardChrome(locale);
+  const rarityLabel = translate(locale, creation.creature.rarity.label).toUpperCase();
   const displayFont = options.displayFont ?? resolveDisplayFont();
   const bodyFont = options.bodyFont ?? resolveBodyFont();
   const canvas = document.createElement("canvas");
@@ -372,7 +379,7 @@ export async function renderCreationCardPng(
   const hpText = String(creature.hp);
   const hpWidth = ctx.measureText(hpText).width;
   ctx.font = `700 15px ${displayFont}`;
-  const psWidth = ctx.measureText("PS").width;
+  const psWidth = ctx.measureText(chrome.hp).width;
   ctx.font = `800 37px ${displayFont}`;
   const nameMax = W - 60 - (hpWidth + psWidth + orbR * 2 + 40) - 24;
   ctx.fillText(fitText(ctx, creation.name, nameMax), 30, 45);
@@ -382,7 +389,7 @@ export async function renderCreationCardPng(
   ctx.fillText(hpText, orbX - orbR - 10, 46);
   ctx.font = `700 15px ${displayFont}`;
   ctx.fillStyle = inkSoft;
-  ctx.fillText("PS", orbX - orbR - 10 - hpWidth - 6, 44);
+  ctx.fillText(chrome.hp, orbX - orbR - 10 - hpWidth - 6, 44);
   ctx.shadowColor = "transparent";
   ctx.shadowBlur = 0;
   ctx.shadowOffsetY = 0;
@@ -455,8 +462,8 @@ export async function renderCreationCardPng(
 
   ctx.fillStyle = rarityColor;
   ctx.textAlign = "right";
-  ctx.fillText(creature.rarity.label.toUpperCase(), PAD_X + contentW, y + rarityH / 2);
-  const rarityTextW = ctx.measureText(creature.rarity.label.toUpperCase()).width;
+  ctx.fillText(rarityLabel, PAD_X + contentW, y + rarityH / 2);
+  const rarityTextW = ctx.measureText(rarityLabel).width;
   let starX = PAD_X + contentW - rarityTextW - 10;
   for (let i = 0; i < creature.rarity.stars; i += 1) {
     drawStar(ctx, starX - 5, y + rarityH / 2, 5.2, 2.2, 5);
@@ -477,8 +484,9 @@ export async function renderCreationCardPng(
   ctx.textAlign = "left";
   ctx.fillStyle = isGold ? "#F6DC8F" : theme.light;
   ctx.font = tagFont;
-  ctx.fillText("HABILIDAD", PAD_X, y + 16);
-  const tagW = ctx.measureText("HABILIDAD").width;
+  const abilityTag = chrome.ability.toUpperCase();
+  ctx.fillText(abilityTag, PAD_X, y + 16);
+  const tagW = ctx.measureText(abilityTag).width;
   ctx.fillStyle = ink;
   ctx.font = abilityNameFont;
   ctx.fillText(fitText(ctx, creature.ability.name, contentW - tagW - 26), PAD_X + tagW + 8, y + 17);
@@ -537,7 +545,7 @@ export async function renderCreationCardPng(
   ctx.font = statsFont;
   ctx.fillStyle = inkFaint;
   ctx.textAlign = "left";
-  const weakLabel = "Debilidad";
+  const weakLabel = chrome.weakness;
   ctx.fillText(weakLabel, PAD_X, y + statsH / 2);
   const weakLabelW = ctx.measureText(weakLabel).width;
   drawEnergyOrb(ctx, PAD_X + weakLabelW + 15, y + statsH / 2, 6.6, creature.weakness.type);
@@ -561,7 +569,7 @@ export async function renderCreationCardPng(
   ctx.fillStyle = inkFaint;
   ctx.textAlign = "right";
   ctx.fillText(
-    "Retirada",
+    chrome.retreat,
     PAD_X + contentW - creature.retreat * retreatOrbGap - 2,
     y + statsH / 2,
   );

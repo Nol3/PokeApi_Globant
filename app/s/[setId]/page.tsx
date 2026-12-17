@@ -32,7 +32,7 @@ export async function generateMetadata({ params }: SetPageProps): Promise<Metada
       "Un set de {count} criaturas originales forjadas con PokéForge AI: {names}.",
       { count: list.length, names: list.map((item) => item.name).join(", ") },
     ).slice(0, 180);
-    const imageUrl = `/api/creations/${list[0].id}/og`;
+    const imageUrl = `/api/creations/${list[0].id}/og?lang=${locale}`;
     return {
       title,
       description,
