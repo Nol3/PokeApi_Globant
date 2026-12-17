@@ -132,6 +132,13 @@ Step-by-step instructions for Neon + AI keys on Vercel: [`docs/GUIA-DESPLIEGUE-V
 | `POST` / `DELETE` | `/api/creations/:id/like` | Adds/removes a like (session required). `{ liked, likes }`. |
 | `GET` | `/api/health` | `{ ok, provider, model, providerConfigured, persistence, persistenceDurable, demoMode }`. |
 
+## Performance, SEO and accessibility
+
+- Mobile Lighthouse: **100 / 100 / 100 / 100** (performance, accessibility, best practices, SEO) with image delivery fully optimized.
+- Sample illustrations shipped as 384/768 WebP with `srcset`, `sizes` and `loading="lazy"` (≈ −89 % hero-gallery image bytes); lead card marked `priority`.
+- Dedicated 1200×630 `og-image.jpg` plus a **dynamic per-card OG image** at `/api/creations/:id/og`; `robots.txt`, `sitemap.xml`, `WebApplication` JSON-LD and canonical URL.
+- Zero axe violations on home and modal; `immutable` cache headers for `/showcase/*`.
+
 ## Security
 
 - **Server-only keys:** image API keys are read in `lib/server/image`, which imports `server-only`; the client never sees them and never calls the provider.
@@ -160,6 +167,7 @@ Step-by-step instructions for Neon + AI keys on Vercel: [`docs/GUIA-DESPLIEGUE-V
 
 ## Further documentation
 
+- [`docs/AUDITORIA-COMPETENCIA.md`](docs/AUDITORIA-COMPETENCIA.md): competitive research (14 products), capability matrix, Lighthouse/axe measurements and prioritized backlog (Spanish).
 - [`docs/TRANSFORMATION-REPORT.md`](docs/TRANSFORMATION-REPORT.md): audit of the previous state, competitive analysis, architecture decisions, sprint plan and verification checklist (English).
 - [`docs/INFORME-TRANSFORMACION.md`](docs/INFORME-TRANSFORMACION.md): the same report in Spanish.
 - [`docs/GUIA-DESPLIEGUE-VERCEL.md`](docs/GUIA-DESPLIEGUE-VERCEL.md): step-by-step Neon + API keys guide (Spanish).

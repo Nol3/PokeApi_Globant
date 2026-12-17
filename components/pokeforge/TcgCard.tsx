@@ -38,11 +38,17 @@ export function EnergyOrb({
 interface TcgCardProps {
   creation: CreationView;
   interactive?: boolean;
-  /** Oculta la carta a lectores de pantalla cuando va dentro de un botón con aria-label. */
+  /** Oculta la carta a lectores de pantalla cuando el contenedor ya describe la carta. */
   decorative?: boolean;
+  /** Marca la ilustración como candidata LCP (eager + fetchPriority high). */
+  priority?: boolean;
+  /** `sizes` para las variantes responsive de las ilustraciones de ejemplo. */
+  imageSizes?: string;
   className?: string;
   imageClassName?: string;
 }
+
+const SHOWCASE_IMAGE = /^\/showcase\/([a-z0-9-]+)\.jpg$/i;
 
 /**
  * Carta coleccionable estilo Pokémon TCG moderno.
@@ -53,6 +59,8 @@ export function TcgCard({
   creation,
   interactive = true,
   decorative = false,
+  priority = false,
+  imageSizes,
   className,
   imageClassName,
 }: TcgCardProps) {
@@ -60,6 +68,10 @@ export function TcgCard({
   const theme = TYPE_THEMES[creation.type];
   const creature = creation.creature;
   const imageSrc = creation.imageDataUrl ?? creation.imageUrl;
+  const showcaseMatch = SHOWCASE_IMAGE.exec(imageSrc);
+  const showcaseSrcSet = showcaseMatch
+    ? `/showcase/${showcaseMatch[1]}-384.webp 384w, /showcase/${showcaseMatch[1]}-768.webp 768w`
+    : undefined;
 
   const handlePointerMove = (event: PointerEvent<HTMLDivElement>) => {
     if (!interactive || event.pointerType === "touch") return;
@@ -114,21 +126,25 @@ export function TcgCard({
         <div className="tcg-art">
           <img
             src={imageSrc}
+            srcSet={showcaseSrcSet}
+            sizes={showcaseSrcSet ? (imageSizes ?? "(min-width: 1024px) 460px, (min-width: 640px) 60vw, 85vw") : undefined}
             alt={decorative ? "" : `Ilustración de ${creation.name}, criatura de tipo ${theme.label}`}
+            loading={priority ? "eager" : "lazy"}
+            fetchPriority={priority ? "high" : "auto"}
             draggable={false}
             decoding="async"
             className={imageClassName}
           />
         </div>
 
-        <header className="tcg-header">
+        <div className="tcg-header">
           <h3 className="tcg-name">{creation.name}</h3>
           <div className="tcg-hp">
             <span className="tcg-hp-label">PS</span>
             <span className="tcg-hp-value">{creature.hp}</span>
             <EnergyOrb type={creation.type} size="hp" />
           </div>
-        </header>
+        </div>
 
         <div className="tcg-info">
           <div className="tcg-rarity">

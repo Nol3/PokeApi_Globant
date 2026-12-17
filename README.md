@@ -132,6 +132,13 @@ npm test            # Vitest (37 tests)
 | `POST` / `DELETE` | `/api/creations/:id/like` | Añade/quita «Me gusta» (sesión obligatoria). `{ liked, likes }`. |
 | `GET` | `/api/health` | `{ ok, provider, model, providerConfigured, persistence, persistenceDurable, demoMode }`. |
 
+## Rendimiento, SEO y accesibilidad
+
+- Lighthouse móvil: **100 / 100 / 100 / 100** (rendimiento, accesibilidad, buenas prácticas, SEO) con entrega de imágenes ya optimizada.
+- Ilustraciones de ejemplo en WebP 384/768 con `srcset`, `sizes` y `loading="lazy"` (≈ −89 % de bytes en la portada); carta protagonista con `priority`.
+- `og-image.jpg` 1200×630 propio y **OG dinámico por carta** en `/api/creations/:id/og`; `robots.txt`, `sitemap.xml`, JSON-LD `WebApplication` y canonical.
+- 0 violaciones de axe en portada y modal; caché `immutable` para `/showcase/*`.
+
 ## Seguridad
 
 - **Claves solo en servidor:** las API keys de imagen se leen en `lib/server/image`, que importa `server-only`; el cliente nunca las ve ni llama al proveedor.
@@ -160,6 +167,7 @@ npm test            # Vitest (37 tests)
 
 ## Documentación adicional
 
+- [`docs/AUDITORIA-COMPETENCIA.md`](docs/AUDITORIA-COMPETENCIA.md): investigación de 14 competidores, matriz de capacidades, mediciones Lighthouse/axe y backlog priorizado (español).
 - [`docs/GUIA-DESPLIEGUE-VERCEL.md`](docs/GUIA-DESPLIEGUE-VERCEL.md): guía paso a paso para conectar Neon (PostgreSQL) y las API keys de FLUX.2 / Nano Banana en Vercel.
 - [`docs/INFORME-TRANSFORMACION.md`](docs/INFORME-TRANSFORMACION.md): auditoría del estado anterior, análisis competitivo, decisiones de arquitectura, plan por sprints y checklist de verificación (español).
 - [`docs/TRANSFORMATION-REPORT.md`](docs/TRANSFORMATION-REPORT.md): el mismo informe en inglés.

@@ -122,7 +122,11 @@ export function CardModal({
                 <div key={move.name} className="border-t border-white/[0.06] pt-2.5">
                   <p className="flex items-center justify-between gap-2 text-[13px] font-semibold text-white">
                     <span className="flex items-center gap-1.5">
-                      <span className="inline-flex items-center gap-0.5" aria-label={`Coste: ${move.cost} energía`}>
+                      <span
+                        role="img"
+                        className="inline-flex items-center gap-0.5"
+                        aria-label={`Coste: ${move.cost} energía`}
+                      >
                         {Array.from({ length: move.cost }).map((_, index) => (
                           <span
                             key={index}

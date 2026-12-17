@@ -19,6 +19,10 @@ const nextConfig = {
           { key: "Content-Security-Policy", value: "default-src 'none'; style-src 'unsafe-inline'" },
         ],
       },
+      {
+        source: "/showcase/:path*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+      },
     ];
   },
 };

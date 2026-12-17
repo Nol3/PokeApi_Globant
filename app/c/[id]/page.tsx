@@ -26,14 +26,21 @@ export async function generateMetadata({ params }: SharedPageProps): Promise<Met
         0,
         180,
       );
-    const imageUrl = `/api/creations/${creation.id}/image`;
+    const imageUrl = `/api/creations/${creation.id}/og`;
     return {
       title,
       description,
       openGraph: {
         title,
         description,
-        images: [{ url: imageUrl, width: 1024, height: 1024, alt: `Ilustración de ${creation.name}` }],
+        images: [
+          {
+            url: imageUrl,
+            width: 1200,
+            height: 630,
+            alt: `Carta TCG de ${creation.name}, criatura de tipo ${TYPE_LABEL[creation.type]}`,
+          },
+        ],
       },
       twitter: {
         card: "summary_large_image",

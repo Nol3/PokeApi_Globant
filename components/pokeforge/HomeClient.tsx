@@ -208,7 +208,12 @@ export default function HomeClient() {
                     <CardSkeleton type={draft.type} frame={draft.frame} stepIndex={stepIndex} />
                   ) : (
                     <div key={creation.id} className="animate-pop">
-                      <TcgCard creation={creation} interactive />
+                      <TcgCard
+                        creation={creation}
+                        interactive
+                        priority
+                        imageSizes="(min-width: 1024px) 420px, (min-width: 640px) 55vw, 80vw"
+                      />
                     </div>
                   )}
                 </div>

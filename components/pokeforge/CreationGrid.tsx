@@ -37,10 +37,9 @@ export function CreationGrid({ items, loading = false, onOpen, empty }: Creation
           type="button"
           data-testid="creation-tile"
           onClick={() => onOpen(item)}
-          aria-label={`Abrir carta de ${item.name}`}
           className="group block w-full rounded-[1.6rem] text-left transition-transform duration-300 will-change-transform hover:-translate-y-1.5"
         >
-          <TcgCard creation={item} decorative />
+          <TcgCard creation={item} imageSizes="(min-width: 1024px) 300px, (min-width: 640px) 33vw, 50vw" />
         </button>
       ))}
     </div>
