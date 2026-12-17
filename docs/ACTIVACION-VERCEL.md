@@ -19,10 +19,10 @@ Objetivo: que PokéForge deje de ser efímero (hoy `persistence: "file"`, `demoM
 ```bash
 cp .env.activation.example .env.activation   # rellena los valores reales (está en .gitignore)
 node scripts/activate-vercel.mjs --check     # valida formato y prueba la conexión a PostgreSQL
-VERCEL_TOKEN=… node scripts/activate-vercel.mjs --push
+node scripts/activate-vercel.mjs --push     # con VERCEL_TOKEN dentro de .env.activation o en el entorno
 ```
 
-`--push` hace, sin mostrar secretos:
+`--push` lee `VERCEL_TOKEN` de `.env.activation` (o del entorno) y hace, sin mostrar secretos:
 
 1. Localiza el proyecto `poke-api-9egb` en Vercel.
 2. Crea o actualiza con `PATCH` cada variable de `.env.activation` en `production`, `preview` y `development`.

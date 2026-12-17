@@ -137,7 +137,7 @@ async function runCheck() {
   for (const warning of warnings) console.log(`⚠ ${warning}`);
   for (const issue of issues) console.log(`✗ ${issue}`);
   if (issues.length === 0) {
-    console.log("\n✓ Listo para --push. Siguiente paso: VERCEL_TOKEN=… node scripts/activate-vercel.mjs --push\n");
+    console.log("\n✓ Listo para --push. Siguiente paso: node scripts/activate-vercel.mjs --push (con VERCEL_TOKEN en .env.activation o en el entorno)\n");
   } else {
     console.log(`\n✗ Faltan ${issues.length} requisito(s). Rellena ${envFile} (plantilla: .env.activation.example) y repite.\n`);
   }
@@ -145,10 +145,11 @@ async function runCheck() {
 }
 
 async function vercelApi(pathname, { method = "GET", body } = {}) {
-  const token = process.env.VERCEL_TOKEN;
-  if (!token) throw new Error("Falta VERCEL_TOKEN (créalo en vercel.com/account/tokens).");
+  const token = process.env.VERCEL_TOKEN || env.VERCEL_TOKEN;
+  if (!token) throw new Error("Falta VERCEL_TOKEN (créalo en vercel.com/account/tokens y ponlo en .env.activation o en el entorno).");
   const url = new URL(`https://api.vercel.com${pathname}`);
-  if (teamId) url.searchParams.set("teamId", teamId);
+  const resolvedTeamId = teamId || env.VERCEL_TEAM_ID || "";
+  if (resolvedTeamId) url.searchParams.set("teamId", resolvedTeamId);
   const response = await fetch(url, {
     method,
     headers: { Authorization: `Bearer ${token}`, ...(body ? { "Content-Type": "application/json" } : {}) },
@@ -170,7 +171,7 @@ async function vercelApi(pathname, { method = "GET", body } = {}) {
 
 async function runPush() {
   const { issues, dbUrl } = validate();
-  if (!process.env.VERCEL_TOKEN) issues.push("Falta VERCEL_TOKEN en el entorno para usar --push.");
+  if (!env.VERCEL_TOKEN) issues.push("Falta VERCEL_TOKEN en .env.activation (o en el entorno) para usar --push.");
   if (issues.length) {
     for (const issue of issues) console.log(`✗ ${issue}`);
     process.exit(1);
