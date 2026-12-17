@@ -7,7 +7,7 @@
  *
  * Opciones:
  *   --env-file <ruta>    fichero KEY=VALUE (por defecto .env.activation)
- *   --project <nombre>   proyecto de Vercel (por defecto poke-api-9egb)
+ *   --project <nombre>   proyecto de Vercel (por defecto poke-api)
  *   --team <id>          VERCEL_TEAM_ID si el proyecto vive en un equipo
  *   --skip-db-check      no prueba la conexión a la base de datos
  *   --skip-redeploy      no lanza el redespliegue tras subir variables
@@ -24,7 +24,7 @@ const option = (name, fallback) => {
 };
 
 const envFile = option("--env-file", ".env.activation");
-const projectName = option("--project", "poke-api-9egb");
+const projectName = option("--project", "poke-api");
 const teamId = option("--team", process.env.VERCEL_TEAM_ID || "");
 const mode = flag("--push") ? "push" : "check";
 

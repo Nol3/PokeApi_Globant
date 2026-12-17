@@ -24,7 +24,7 @@ node scripts/activate-vercel.mjs --push     # con VERCEL_TOKEN dentro de .env.ac
 
 `--push` lee `VERCEL_TOKEN` de `.env.activation` (o del entorno) y hace, sin mostrar secretos:
 
-1. Localiza el proyecto `poke-api-9egb` en Vercel.
+1. Localiza el proyecto `poke-api` en Vercel.
 2. Crea o actualiza con `PATCH` cada variable de `.env.activation` en `production`, `preview` y `development`.
 3. Redespliega la última producción lista y espera a `READY` (hasta 6 minutos).
 4. Ejecuta `node scripts/verify-production.mjs` automáticamente.
