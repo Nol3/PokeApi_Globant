@@ -110,23 +110,23 @@ Leyenda: ✅ completo · ◐ parcial o limitado · ❌ ausente · — no aplica.
 
 ### 5.1 Medición (Lighthouse 13.8.0 móvil, Edge headless; axe-core en portada y modal)
 
-| Métrica | Antes (producción, 17 dic 15:00 UTC) | Después (build de producción local, 15:08 UTC) |
-| --- | --- | --- |
-| Lighthouse Performance / Accesibilidad / Buenas prácticas / SEO | 100 / 100 / 100 / 100 | **100 / 100 / 100 / 100** |
-| Peso total de la portada | 803 KiB | **365 KiB** (−55 %) |
-| Bytes de ilustraciones de la portada | ~478 KB (4 JPG 768×768) | **~54 KB en móvil** (4 WebP 384) / ~63 KB en escritorio (1×768 + 3×384) |
-| `image-delivery-insight` | 0,5 · «368 KiB de ahorro» | **1 · sin aviso** |
-| `label-content-name-mismatch` | 0 · 4 nodos | **1 · 0 nodos** |
-| axe-core portada | — | **0 violaciones** |
-| axe-core con modal abierto | 3 violaciones (aria-prohibited-attr ×2, banner duplicado, landmark no único) | **0 violaciones** |
-| FCP / LCP / TBT / CLS (móvil) | 1,1 s / 1,1 s / 10 ms / 0 | 0,8 s / 0,8 s / 50 ms / 0 (local) |
-| `og:image` portada · JSON-LD · canonical | ausente · ausente · ausente | **1200×630 · WebApplication · presente** |
-| `og:image` en `/c/[id]` | ilustración suelta declarada 1024×1024 | **1200×630 compuesto con carta, nombre, tipo, PS, habilidad, ataques y CTA** |
-| `robots.txt` / `sitemap.xml` | 404 / 404 | **200 / 200** |
-| Caché de `/showcase/*` | `max-age=0, must-revalidate` | **`max-age=31536000, immutable`** |
-| Tests / tipos / lint / build | 37 ✓ / 0 / 0 / OK | **37 ✓ / 0 / 0 / OK** |
+| Métrica | Antes (producción, 15:00 UTC) | Después (build local, 15:08 UTC) | Después (producción, 15:15 UTC) |
+| --- | --- | --- | --- |
+| Lighthouse Performance / Accesibilidad / Buenas prácticas / SEO | 100 / 100 / 100 / 100 | 100 / 100 / 100 / 100 | **100 / 100 / 100 / 100** |
+| Peso total de la portada | 803 KiB | 365 KiB | **364 KiB** (−55 %) |
+| Bytes de ilustraciones de la portada | ~478 KB (4 JPG 768×768) | ~54 KB móvil / ~63 KB escritorio | **~54 KB móvil** (4 WebP 384) / ~63 KB escritorio (1×768 + 3×384) |
+| `image-delivery-insight` | 0,5 · «368 KiB de ahorro» | 1 · sin aviso | **1 · sin aviso** |
+| `label-content-name-mismatch` | 0 · 4 nodos | 1 · 0 nodos | **1 · 0 nodos** |
+| axe-core portada | — | 0 violaciones | **0 violaciones** |
+| axe-core con modal abierto | 3 violaciones (aria-prohibited-attr ×2, banner duplicado, landmark no único) | 0 violaciones | — (no re-medido en vivo) |
+| FCP / LCP / TBT / CLS (móvil) | 1,1 s / 1,1 s / 10 ms / 0 | 0,8 s / 0,8 s / 50 ms / 0 | **1,0 s / 1,0 s / 40 ms / 0** |
+| `og:image` portada · JSON-LD · canonical | ausente · ausente · ausente | 1200×630 · WebApplication · presente | **presentes** (verificado en HTML público) |
+| `og:image` en `/c/[id]` | ilustración suelta declarada 1024×1024 | 1200×630 compuesto con carta, nombre, tipo, PS, habilidad, ataques y CTA | ruta activa (200, `image/png`); la rama con datos reales se verificó en local con creación SVG y raster. En vivo devolvió el fallback porque la creación demo cayó en otra instancia sin base de datos |
+| `robots.txt` / `sitemap.xml` | 404 / 404 | 200 / 200 | **200 / 200** |
+| Caché de `/showcase/*` | `max-age=0, must-revalidate` | `max-age=31536000, immutable` | **`max-age=31536000, immutable`** |
+| Tests / tipos / lint / build | 37 ✓ / 0 / 0 / OK | 37 ✓ / 0 / 0 / OK | — (el build desplegado es el verificado) |
 
-> Nota de honestidad: la puntuación Lighthouse ya era 100 antes de los cambios; las mejoras se ven en los detalles ponderados (peso, entrega de imágenes, accesibilidad fina) y en metadatos que Lighthouse no penaliza (OG, JSON-LD, sitemap). La medición «después» es sobre el build local con el mismo Lighthouse; el despliegue final debe repetir la medición contra la URL pública.
+> Nota de honestidad: la puntuación Lighthouse ya era 100 antes de los cambios; las mejoras se ven en los detalles ponderados (peso, entrega de imágenes, accesibilidad fina) y en metadatos que Lighthouse no penaliza (OG, JSON-LD, sitemap). La última columna se midió contra la URL pública tras el despliegue `6b25a43` (deployment de producción `8636280759`), con el mismo Lighthouse 13.8.0 móvil; la fila del OG dinámico refleja lo observado en vivo: sin `DATABASE_URL`, una creación guardada en `/tmp` puede no existir en la instancia que sirve el enlace y la ruta responde con la imagen de marca de fallback.
 
 ### 5.2 Qué se cambió (archivos y por qué)
 
