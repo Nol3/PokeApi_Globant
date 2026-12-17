@@ -295,8 +295,9 @@ describe("Cloudflare Workers AI adapter (fetch simulado)", () => {
     );
     expect(capturedInit?.method).toBe("POST");
     expect((capturedInit?.headers as Record<string, string>).authorization).toBe("Bearer cf-token");
-    const body = JSON.parse(String(capturedInit?.body)) as { prompt: string; steps: number; seed: number };
-    expect(body).toMatchObject({ prompt: "un zorro de fuego", steps: 4, seed: 7 });
+    const body = JSON.parse(String(capturedInit?.body)) as { prompt: string; steps: number };
+    expect(body).toMatchObject({ prompt: "un zorro de fuego", steps: 4 });
+    expect("seed" in body).toBe(false);
     expect(result.provider).toBe("cloudflare");
     expect(result.mime).toBe("image/jpeg");
     expect(result.model).toBe("@cf/black-forest-labs/flux-1-schnell");
@@ -317,6 +318,22 @@ describe("Cloudflare Workers AI adapter (fetch simulado)", () => {
     await expect(
       provider.generate({ prompt: "x", width: 1024, height: 1024, seed: 1 }),
     ).rejects.toMatchObject({ status: 429, code: "provider_http_error" });
+  });
+
+  it("mapea un 400 (p. ej. filtro de contenido) a rechazo 422", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        new Response(
+          JSON.stringify({ success: false, errors: [{ code: 8007, message: "Input prompt contains NSFW content." }] }),
+          { status: 400, headers: { "content-type": "application/json" } },
+        ),
+      ),
+    );
+    const provider = createCloudflareProvider("acc-1", "cf-token");
+    await expect(
+      provider.generate({ prompt: "x", width: 1024, height: 1024, seed: 1 }),
+    ).rejects.toMatchObject({ status: 422, code: "provider_rejected" });
   });
 
   it("trata success=false como rechazo 422 y la falta de imagen como 422", async () => {

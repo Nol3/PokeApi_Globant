@@ -42,6 +42,7 @@ function clampSteps(value: number): number {
 /**
  * Adaptador para Cloudflare Workers AI (plan gratuito: 10 000 neuronas/día).
  * REST síncrono: POST /accounts/{accountId}/ai/run/{modelo} → base64 JPEG.
+ * Solo acepta `prompt` y `steps` (rechaza `seed` u otras propiedades).
  * Por defecto usa FLUX.1 [schnell]; se puede cambiar con CLOUDFLARE_MODEL.
  * No acepta foto de referencia como entrada (como FLUX.2, se usa su paleta).
  */
@@ -69,7 +70,6 @@ export function createCloudflareProvider(
 
       const startedAt = Date.now();
       const prompt = request.prompt.trim().slice(0, 2048);
-      const seed = (Math.abs(Math.trunc(request.seed)) % 2_147_483_647) || 1;
 
       let response: Response;
       try {
@@ -82,7 +82,7 @@ export function createCloudflareProvider(
               "content-type": "application/json",
               authorization: `Bearer ${apiToken}`,
             },
-            body: JSON.stringify({ prompt, steps, seed }),
+            body: JSON.stringify({ prompt, steps }),
             signal: AbortSignal.timeout(55_000),
             cache: "no-store",
           },
@@ -104,10 +104,11 @@ export function createCloudflareProvider(
         } catch {
           /* respuesta no JSON */
         }
+        const rejected = response.status === 400;
         throw new ImageProviderError(
           `Cloudflare Workers AI respondió con error ${response.status}${detail ? `: ${detail}` : ""}`,
-          response.status === 429 ? 429 : 502,
-          "provider_http_error",
+          response.status === 429 ? 429 : rejected ? 422 : 502,
+          rejected ? "provider_rejected" : "provider_http_error",
         );
       }
 
