@@ -1,7 +1,7 @@
 # Informe de transformación — PokéForge AI
 
 > Proyecto: `Nol3/PokeApi_Globant` · Deformación de la PokeAPI de Globant en un creador de criaturas con IA y cartas TCG.
-> Fecha: diciembre de 2026. Este documento separa **hechos auditados** de **propuestas nuevas** y resume las siete fases del encargo.
+> Fecha: diciembre de 2026. Este documento separa **hechos auditados** de **propuestas nuevas** y resume las siete fases del encargo. Versión en inglés: [`TRANSFORMATION-REPORT.md`](TRANSFORMATION-REPORT.md). Guía de despliegue: [`GUIA-DESPLIEGUE-VERCEL.md`](GUIA-DESPLIEGUE-VERCEL.md).
 
 ---
 
@@ -189,7 +189,7 @@ pf_likes (
   - descarga de carta PNG 1575×2200 (3,1 MB) y de ilustración SVG;
   - copiar enlace → `/c/[id]` con H1 correcto;
   - «Explorar» con creación real; sin errores de consola.
-- [x] Portfolio: `tsc -b`, `vite build`, presupuesto de bundles (126,2 KiB JS / 9,0 KiB CSS gzip < 140/12), 14 tests Playwright (incluido axe sin violaciones graves) en verde.
+- [x] Portfolio: `tsc -b`, `vite build`, presupuesto de bundles (126,2 KiB JS / 9,0 KiB CSS gzip < 140/12), **17 pruebas Playwright** (e2e + axe, incluida la página del caso de estudio) en verde.
 
 ### Variables de entorno requeridas en Vercel
 
@@ -206,5 +206,6 @@ pf_likes (
 - Copia bilingüe ES/EN en `translations.tsx` (mismos campos en ambos idiomas), 3 decisiones de ingeniería, KPIs (2 motores, 4 acabados, 1575×2200 px, 37 tests), stack y CTAs «Probar la app» y «Ver código en GitHub».
 - Assets: `public/projects/pokeforge-card.png` (1050×1470) y `pokeforge-card-2.png`, capturados del componente real.
 - Test e2e nuevo en `e2e/portfolio.spec.ts` que comprueba contenido, enlaces, imagen y **posición posterior** a las tarjetas existentes; axe y presupuesto de bundles en verde.
+- **Caso de estudio:** página estática en `/pokeforge/caso-estudio/` con el mismo diseño que los casos existentes (acento ámbar), JSON-LD Article + FAQPage + BreadcrumbList, capturas reales (`studio.jpg`, `modal.jpg`, `explore.jpg`, `mobile.jpg`), límites honestos, métricas y FAQ; cubierta por `e2e/pokeforge.spec.ts` y por la suite de accesibilidad axe. `sitemap.xml` y `llms.txt` actualizados.
 
 **Pendiente del usuario:** los cambios del portfolio y de la app quedan en `main` para autodespliegue en Vercel; las capturas finales de producción deben confirmarse tras el despliegue.

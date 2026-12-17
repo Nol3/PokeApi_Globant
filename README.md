@@ -1,5 +1,7 @@
 # PokéForge AI
 
+**Español** · [English](README.en.md)
+
 **Crea criaturas Pokémon imaginarias a partir de una descripción libre y llévate su carta TCG coleccionable con holo interactivo.**
 
 Antes: un buscador/formulario que consultaba PokeAPI y pintaba una imagen de Pollinations desde el navegador.
@@ -8,6 +10,8 @@ Ahora: un estudio de creación con IA en servidor (`FLUX.2` / `Nano Banana`), un
 - **App en vivo:** https://poke-api-9egb.vercel.app/
 - **Repositorio:** https://github.com/Nol3/PokeApi_Globant
 - **Portfolio:** https://nol3.vercel.app/#pokeforge
+- **Caso de estudio:** https://nol3.vercel.app/pokeforge/caso-estudio/
+- **Guía paso a paso (Neon + API keys en Vercel):** [`docs/GUIA-DESPLIEGUE-VERCEL.md`](docs/GUIA-DESPLIEGUE-VERCEL.md)
 
 > En Vercel, sin claves de IA configuradas, la app arranca en **modo demo** (ilustración vectorial procedural generada en servidor) para que todo el flujo funcione de extremo a extremo. Al añadir `BFL_API_KEY` o `GEMINI_API_KEY` empieza a ilustrar con IA real.
 
@@ -156,7 +160,10 @@ npm test            # Vitest (37 tests)
 
 ## Documentación adicional
 
-- [`docs/INFORME-TRANSFORMACION.md`](docs/INFORME-TRANSFORMACION.md): auditoría del estado anterior, análisis competitivo, decisiones de arquitectura, plan por sprints y checklist de verificación.
+- [`docs/GUIA-DESPLIEGUE-VERCEL.md`](docs/GUIA-DESPLIEGUE-VERCEL.md): guía paso a paso para conectar Neon (PostgreSQL) y las API keys de FLUX.2 / Nano Banana en Vercel.
+- [`docs/INFORME-TRANSFORMACION.md`](docs/INFORME-TRANSFORMACION.md): auditoría del estado anterior, análisis competitivo, decisiones de arquitectura, plan por sprints y checklist de verificación (español).
+- [`docs/TRANSFORMATION-REPORT.md`](docs/TRANSFORMATION-REPORT.md): el mismo informe en inglés.
+- [`README.en.md`](README.en.md): README en inglés.
 
 ## Aviso legal
 
