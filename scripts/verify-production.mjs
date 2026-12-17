@@ -112,7 +112,8 @@ async function main() {
         console.log("  2) node scripts/activate-vercel.mjs --check && VERCEL_TOKEN=… node scripts/activate-vercel.mjs --push");
         console.log("  3) Vuelve a ejecutar este script.\n");
       }
-      process.exit(1);
+      process.exitCode = 1;
+      return;
     }
     if (!asJson) console.log("\n(Modo --allow-nondurable: continúo con las pruebas funcionales sin exigir postgres/IA real)\n");
   }
@@ -256,10 +257,10 @@ function finalize() {
   } else {
     console.log(`\n${failed.length === 0 ? "VERIFICACIÓN SUPERADA" : "VERIFICACIÓN CON FALLOS"}: ${checks.length - failed.length}/${checks.length} comprobaciones.\n`);
   }
-  process.exit(failed.length === 0 ? 0 : 1);
+  process.exitCode = failed.length === 0 ? 0 : 1;
 }
 
 main().catch((error) => {
   console.error("Error inesperado:", error);
-  process.exit(1);
+  process.exitCode = 1;
 });
